@@ -103,7 +103,8 @@ class SiteActions {
       },
       execute: (args) => App.page.calibrateFromOutage(args),
     });
-    actions.register(readPostAction());
+    // Shared with other sites through the bridge too (bridge/bridge-actions.js).
+    actions.register({ ...readPostAction(), name: "read_schedule_post" });
     // Same stateless estimate the bridge shares with other sites.
     actions.register({ ...estimateAction(), name: "estimate_outage" });
   }
