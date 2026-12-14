@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "power_corner",
+      "front_man": "power_corner_assistant",
+      "aliases": [
+        "power_corner",
+        "power_corner_assistant"
+      ],
+      "url": "power_corner"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

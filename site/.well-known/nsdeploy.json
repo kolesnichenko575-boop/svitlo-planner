@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "svitlo_planner",
+      "front_man": "svitlo_planner_assistant",
+      "aliases": [
+        "svitlo_planner",
+        "svitlo_planner_assistant"
+      ],
+      "url": "svitlo_planner"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

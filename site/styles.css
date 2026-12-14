@@ -1,0 +1,55 @@
+/* Svitlo Planner. Phone first: one column, large touch targets, system fonts, no images. */
+:root{--bg:#fbfaf6;--card:#fff;--fg:#1d2430;--muted:#555b66;--line:#e3e0d6;--brand:#14335c;--sun:#f2b705;--good:#1b6e3a;--goodbg:#e8f5ec;--bad:#a3271b;--badbg:#fbecea;--idlebg:#eef2f8;--focus:#f2b705}
+@media (prefers-color-scheme:dark){:root{--bg:#11151c;--card:#1a2029;--fg:#e8eaee;--muted:#a3aab6;--line:#2c3440;--brand:#9cc3ff;--good:#7fd69b;--goodbg:#17301f;--bad:#ff9d90;--badbg:#3a1d1a;--idlebg:#1c2635}}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:1rem;line-height:1.45;max-width:860px;margin:0 auto;padding:1rem;color:var(--fg);background:var(--bg)}
+header h1{margin:.2rem 0;color:var(--brand)}header p{margin:.3rem 0}
+h2{font-size:1.15rem;margin:0 0 .6rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin:1rem 0}
+a{color:var(--brand)}
+label{display:inline-block;margin:.3rem 1rem .3rem 0}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 .5rem}
+input{width:7rem}textarea{padding:.5rem;min-height:5rem}
+button{font:inherit;background:var(--brand);color:#fff;border:0;border-radius:8px;padding:.5rem 1rem;min-height:44px;cursor:pointer}
+@media (prefers-color-scheme:dark){button{color:#11151c}}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hint{color:var(--muted);font-size:.92rem;margin:.3rem 0}
+/* The answer first. */
+.verdict{border-width:2px;background:var(--idlebg)}
+.verdict.good{background:var(--goodbg);border-color:var(--good)}
+.verdict.bad{background:var(--badbg);border-color:var(--bad)}
+.verdict-line{font-size:1.3rem;font-weight:700;margin:0 0 .3rem}
+.verdict.good .verdict-line{color:var(--good)}.verdict.bad .verdict-line{color:var(--bad)}
+.verdict-detail{margin:0 0 .5rem}
+.jump{display:inline-block;min-height:44px;line-height:44px}
+/* Chart */
+#plan-chart{display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--line)}
+.bar{flex:1;border-radius:2px 2px 0 0}.bar.on{background:var(--sun)}.bar.off{background:var(--brand)}
+.chart-axis{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin-top:.2rem}
+.legend{color:var(--muted);font-size:.85rem;margin:.4rem 0}
+.key{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;vertical-align:-1px;margin-left:.3rem}.key.on{background:var(--sun)}.key.off{background:var(--brand)}
+#plan-summary,#plan-advice{padding-left:1.2rem}#plan-summary li,#plan-advice li{margin:.3rem 0}
+.ok{color:var(--good)}.warn{color:var(--bad);font-weight:600}
+#battery-error,#outage-error{color:var(--bad)}#battery-error{margin-left:.5rem}#outage-error{min-height:1.2em}
+/* Outage editor */
+#outage-rows{list-style:none;padding:0;margin:.5rem 0}
+.outage-row{display:flex;align-items:center;gap:.5rem;margin:.5rem 0;flex-wrap:wrap}
+.outage-row select,.outage-row input[type=time]{font-size:1.05rem}
+.outage-row input[type=time]{width:7.5rem}
+.outage-row .remove{background:var(--card);color:var(--bad);border:1px solid var(--line);min-width:44px;padding:0}
+#paste-box{margin:.8rem 0}#paste-box summary{cursor:pointer;color:var(--brand);min-height:44px;line-height:44px}
+#paste-text{width:100%;margin:.3rem 0}
+#group-picker{margin-top:.6rem}
+#limits ul{padding-left:1.2rem;margin:0}#limits li{margin:.35rem 0}
+#assistant-open{margin:.4rem 0}
+@media (max-width:520px){
+ body{padding:.5rem}section{padding:.85rem;margin:.7rem 0}
+ label{display:block;margin:.5rem 0}input{width:100%;font-size:1rem}
+ #battery-form button{width:100%;margin-top:.3rem}
+ .outage-row input[type=time]{flex:1;width:auto;min-width:6.5rem}
+ .outage-row select{flex-basis:100%}
+ #add-outage,#paste-apply,#group-use,#assistant-open{width:100%}
+ .verdict-line{font-size:1.2rem}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

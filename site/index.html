@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14335c">
+<meta name="description" content="Plan your day around scheduled power outages in Ukraine: how long your battery lasts and when to run heavy appliances.">
+<title>Svitlo Planner — get through power outages</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="assistant.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<header><h1>Svitlo Planner</h1><p>Plan your day around scheduled power outages: how long your battery lasts, and when to run the kettle.</p><p id="now" class="hint"></p></header>
+<main>
+<section id="verdict" class="verdict" aria-live="polite">
+<p id="verdict-line" class="verdict-line">Add your outage times to see your plan.</p>
+<p id="verdict-detail" class="verdict-detail"></p>
+<a class="jump" href="#outages">Edit outage times</a>
+</section>
+<section id="plan"><h2>Your plan for the next 24 hours</h2>
+<div id="plan-chart" role="img" aria-label="Battery charge, hour by hour"></div>
+<div class="chart-axis" aria-hidden="true"><span id="axis-start"></span><span id="axis-mid"></span><span id="axis-end"></span></div>
+<p class="legend" aria-hidden="true"><span class="key on"></span> power on <span class="key off"></span> outage, bar height is battery charge</p>
+<ul id="plan-summary"></ul><ul id="plan-advice"></ul></section>
+<section id="outages"><h2>Outage schedule</h2>
+<p class="hint">Copy the times from your power company's post or picture. Tap a time to change it.</p>
+<ul id="outage-rows" aria-label="Outages for today and tomorrow"></ul>
+<button type="button" id="add-outage">+ Add outage</button>
+<details id="paste-box"><summary>Paste a schedule post</summary>
+<label for="paste-text">Paste the text, for example: Group 3.1: 08:00–11:30, 18:00–22:00</label>
+<textarea id="paste-text" rows="3" inputmode="text"></textarea>
+<label>For <select id="paste-day"><option value="0">today</option><option value="1">tomorrow</option></select></label>
+<button type="button" id="paste-apply">Use these times</button>
+</details>
+<div id="group-picker" hidden>
+<label>Odesa: your DTEK group <select id="group-select"></select></label>
+<button type="button" id="group-use">Load my group</button>
+<p id="published-note" class="hint"></p>
+</div>
+<p id="outage-source" class="hint"></p>
+<p id="outage-error" role="alert"></p>
+</section>
+<section id="battery"><h2>Your battery</h2>
+<form id="battery-form">
+<label>Capacity, Wh <input name="capacityWh" id="battery-capacity" type="number" min="1" inputmode="numeric"></label>
+<label>Charge now, % <input name="socPercent" id="battery-soc" type="number" min="0" max="100" inputmode="numeric"></label>
+<label>Charging power, W <input name="chargePowerW" id="battery-charge" type="number" min="0" inputmode="numeric"></label>
+<button>Update</button><span id="battery-error" role="alert"></span>
+</form></section>
+<section><h2>Devices</h2><ul id="device-list"></ul></section>
+
+
+<section id="limits"><h2>What this site can't do</h2>
+<ul>
+<li>It doesn't know your outage times by itself. You enter them, paste your power company's post, or load an Odesa group from the schedule file.</li>
+<li>The Odesa schedule shown now is example data. Live DTEK reading is switched off by default.</li>
+<li>It reads text, not pictures of schedules.</li>
+<li>Battery times are estimates. Real batteries lose some charge to heat, age and cold.</li>
+<li>It never switches anything in your home on or off.</li>
+</ul></section>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask Svitlo Planner</h2>
+  <p>Tell the assistant your battery, devices and outage times in your own words, in any language. It fills in the page and explains your plan.</p>
+  <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. Nothing else leaves your browser.</p>
+  <p id="assistant-status" role="status">The assistant loads only when you open it, to save mobile data (about 2 MB). The page above works without it.</p>
+  <button type="button" id="assistant-open">Open the assistant</button>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

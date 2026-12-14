@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "power_corner"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

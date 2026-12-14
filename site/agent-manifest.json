@@ -1,0 +1,65 @@
+{
+  "brand": "Svitlo Planner Assistant",
+  "networks": [
+    {
+      "name": "svitlo_planner",
+      "front_man": "svitlo_planner_assistant",
+      "hocon": "./svitlo_planner.network.json",
+      "description": "Plan your day around power outages: battery runtime, what to switch off, and when to run heavy appliances.",
+      "tags": ["agentified-website", "energy", "power-outages", "ukraine"],
+      "sample_queries": [
+        "Will my battery last through tonight's outage?",
+        "I have a 5 kWh battery at 60 %. Power is off today 14:00-18:00 and 22:00-02:00. Plan my day.",
+        "Add a 1.2 kW electric heater for 3 hours a day and tell me if I can still get through the evening outage.",
+        "How long would 300 W last on a full 5.12 kWh battery?",
+        "Order me a new inverter."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "svitlo_planner",
+    "front_man": "svitlo_planner_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#14335c" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "svitlo_planner",
+        "front_man": "svitlo_planner_assistant",
+        "aliases": ["svitlo_planner", "svitlo_planner_assistant"],
+        "url": "svitlo_planner"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_plan", "set_battery", "set_devices", "set_outages", "use_published_schedule", "estimate_outage"]
+  }
+}

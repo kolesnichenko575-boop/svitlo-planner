@@ -1,0 +1,79 @@
+{
+  "brand": "Power Corner Assistant",
+  "networks": [
+    {
+      "name": "power_corner",
+      "front_man": "power_corner_assistant",
+      "hocon": "./power_corner.network.json",
+      "description": "Demo shop assistant: choose a power station; it asks Svitlo Planner how long one lasts.",
+      "tags": [
+        "agentified-website",
+        "energy",
+        "power-outages",
+        "ukraine"
+      ],
+      "sample_queries": [
+        "Which station keeps a router, a fridge and a laptop going through a 4-hour outage?",
+        "Will the 1000 last 8 hours with 120 W?",
+        "Can I order the 2000?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8080"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "power_corner",
+    "front_man": "power_corner_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#7a3e00"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "power_corner",
+        "front_man": "power_corner_assistant",
+        "aliases": [
+          "power_corner",
+          "power_corner_assistant"
+        ],
+        "url": "power_corner"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_catalog"
+    ]
+  }
+}

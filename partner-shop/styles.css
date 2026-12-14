@@ -1,0 +1,24 @@
+/* Power Corner demo shop. Phone first: the catalog becomes cards on narrow screens. */
+:root{--bg:#f7f8fb;--card:#fff;--fg:#1d2430;--muted:#555b66;--line:#e1e3ea;--brand:#7a3e00;--note:#fff4d6;--noteline:#e8c766;--focus:#e8a33d}
+@media (prefers-color-scheme:dark){:root{--bg:#121418;--card:#1b1e24;--fg:#e8eaee;--muted:#a3aab6;--line:#2c313a;--brand:#f0b072;--note:#3a2f12;--noteline:#7a6320}}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;max-width:860px;margin:0 auto;padding:1rem;color:var(--fg);background:var(--bg)}
+header h1{margin:.2rem 0;color:var(--brand)}h2{font-size:1.15rem;margin:0 0 .6rem}
+a{color:var(--brand)}a#svitlo-link{display:inline-block;min-height:44px;line-height:44px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin:1rem 0}
+.demo{background:var(--note);border:1px solid var(--noteline);border-radius:8px;padding:.5rem .7rem}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--line)}
+button{font:inherit;background:var(--brand);color:#fff;border:0;border-radius:8px;padding:.5rem 1rem;min-height:44px;cursor:pointer}
+@media (prefers-color-scheme:dark){button{color:#121418}}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#limits ul{padding-left:1.2rem;margin:0}#limits li{margin:.35rem 0}
+@media (max-width:520px){
+ body{padding:.5rem}section{padding:.85rem;margin:.7rem 0}
+ .catalog thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .catalog tr{display:block;border:1px solid var(--line);border-radius:10px;padding:.4rem .7rem;margin:.6rem 0}
+ .catalog td{display:flex;justify-content:space-between;border:0;padding:.3rem 0}
+ .catalog td::before{content:attr(data-label);color:var(--muted)}
+ .catalog td:first-child{font-weight:700;font-size:1.05rem}.catalog td:first-child::before{content:none}
+ #assistant-open{width:100%}
+}

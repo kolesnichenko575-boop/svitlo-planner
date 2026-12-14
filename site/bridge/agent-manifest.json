@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "svitlo_planner"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

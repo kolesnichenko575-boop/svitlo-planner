@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7a3e00">
+<title>Power Corner (demo) — power stations for outages</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="assistant.css">
+<script type="module" src="site.js"></script>
+<script type="module" src="js/page.js"></script>
+</head>
+<body>
+<header><h1>Power Corner</h1>
+<p class="demo">Demo shop for the Svitlo Planner entry: made-up products and prices. Nothing can be ordered here.</p>
+<p>Not sure which station gets you through an outage? Our assistant asks <a id="svitlo-link" href="#">Svitlo Planner</a> for you.</p></header>
+<main>
+<section><h2>Power stations</h2><table id="catalog" class="catalog"><thead><tr><th>Station</th><th>Capacity</th><th>Max output</th><th>Weight</th><th>Price</th></tr></thead><tbody></tbody></table></section>
+<section id="limits"><h2>What this shop's assistant can't do</h2>
+<ul>
+<li>It can't sell anything. This is a demo with made-up products and prices.</li>
+<li>It doesn't know your outage times. You tell it, or Svitlo Planner works them out with you.</li>
+<li>It asks Svitlo Planner only after you agree on a card, and sends only your question.</li>
+<li>Runtimes are estimates, not a guarantee.</li>
+</ul></section>
+<section id="assistant" aria-label="Assistant">
+  <h2>Ask which station fits</h2>
+  <p>Tell the assistant what you want to keep running and how long your outages are, in any language. With your OK it asks Svitlo Planner's assistant to work out the runtime.</p>
+  <p class="assistant-note">Your messages go to the LLM provider you choose in the settings below. A question to Svitlo Planner is sent only after you agree on a card.</p>
+  <p id="assistant-status" role="status">The assistant loads only when you open it, to save mobile data (about 2 MB). The catalog works without it.</p>
+  <button type="button" id="assistant-open">Open the assistant</button>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+</main>
+</body>
+</html>
