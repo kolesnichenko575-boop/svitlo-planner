@@ -15,7 +15,16 @@
 <p class="demo">Demo shop for the Svitlo Planner entry: made-up products and prices. Nothing can be ordered here.</p>
 <p>Not sure which station gets you through an outage? Our assistant asks <a id="svitlo-link" href="#">Svitlo Planner</a> for you.</p></header>
 <main>
-<section><h2>Power stations</h2><table id="catalog" class="catalog"><thead><tr><th>Station</th><th>Capacity</th><th>Max output</th><th>Weight</th><th>Price</th></tr></thead><tbody></tbody></table></section>
+<section><h2>Power stations</h2>
+<form id="lasts" class="lasts" onsubmit="return false">
+<p><b>How long will it last?</b> Works right here, without the assistant and without any key.</p>
+<label>What you keep on, watts <input id="load-w" type="number" min="1" max="5000" step="1" value="150" inputmode="numeric"></label>
+<label>Outage, hours <input id="outage-h" type="number" min="0" max="24" step="0.5" value="4" inputmode="decimal"></label>
+<button type="button" id="lasts-btn">Work it out</button>
+<p class="hint">Typical: router 15 W, laptop 60 W, fridge about 100 W on average, TV 80 W, LED lights 10 W each.</p>
+</form>
+<table id="catalog" class="catalog"><thead><tr><th>Station</th><th>Capacity</th><th>Max output</th><th>Weight</th><th>Price</th><th>Lasts</th></tr></thead><tbody></tbody></table>
+<p id="lasts-note" class="hint"></p></section>
 <section id="limits"><h2>What this shop's assistant can't do</h2>
 <ul>
 <li>It can't sell anything. This is a demo with made-up products and prices.</li>
