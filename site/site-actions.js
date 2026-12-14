@@ -1,6 +1,8 @@
 // Registers Svitlo Planner's operations with the agent runtime. Each wraps a method of
 // the page object, so the assistant and the page's own forms share one set of rules.
-// Every change here is reversible on the page, so none needs a confirmation dialog.
+// Every change here touches only this page's own planner values. Instead of a dialog before
+// each one, page code snapshots the planner first and shows an Undo button the visitor
+// controls: a planted message can talk a model out of a rule, but not out of page code.
 import { App } from "./js/app.js";
 import { estimateAction } from "./js/estimate.js";
 import { readPostAction } from "./js/post-action.js";
@@ -14,8 +16,30 @@ const WINDOW = {
   },
 };
 
+const UNDO_NOTE = " The page shows the change at once, and the visitor can undo it with one tap.";
+
+/** Snapshot before each write, and offer Undo after it. Page code, not a prompt rule. */
+function withUndo(actions) {
+  return {
+    register(a) {
+      if (a.effect !== "write") return actions.register(a);
+      return actions.register({
+        ...a,
+        description: a.description + UNDO_NOTE,
+        execute: async (args) => {
+          const before = App.page.snapshot();
+          const result = await a.execute(args);
+          if (result?.ok !== false) App.page.offerUndo(before, a.name);
+          return result;
+        },
+      });
+    },
+  };
+}
+
 class SiteActions {
-  static registerActions(actions) {
+  static registerActions(target) {
+    const actions = withUndo(target);
     actions.register({
       name: "get_plan",
       description: "Read the visitor's battery, devices, outage schedule, today's date and Kyiv time, and the computed 24-hour plan: each outage with charge at start and end, whether the battery lasts, when it reaches the reserve, the largest steady load that would last, grid-on windows and advice. Call it first in each turn that needs any of these: the visitor can also change the page.",

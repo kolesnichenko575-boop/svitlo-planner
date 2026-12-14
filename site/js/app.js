@@ -73,6 +73,27 @@ export class App {
 
   changed() { this.version++; this.isExample = false; this.persist(); this.render(); }
 
+  /** A copy of everything an agent action can change. */
+  snapshot() {
+    return JSON.parse(JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, outageSource: this.outageSource, lastCalibration: this.lastCalibration }));
+  }
+
+  /** Called by page code after an assistant change: keep the copy and show the Undo button. */
+  offerUndo(before, actionName = "") {
+    this.undo = { before, actionName };
+    if (typeof document !== "undefined") { const u = document.getElementById("undo-bar"); if (u) u.hidden = false; }
+  }
+
+  /** Put back the planner as it was before the assistant's last change. */
+  undoLast() {
+    if (!this.undo) return false;
+    Object.assign(this, this.undo.before);
+    this.undo = null;
+    if (typeof document !== "undefined") { const u = document.getElementById("undo-bar"); if (u) u.hidden = true; }
+    this.editorVersion = -1; this.deviceVersion = -1; this.changed();
+    return true;
+  }
+
   /** Forget what this visitor saved and show the author's example again. */
   resetToExample() {
     try { this.storage?.removeItem(STORE); } catch { /* ignore */ }
@@ -397,6 +418,7 @@ if (typeof document !== "undefined") {
     document.getElementById("outages")?.scrollIntoView({ behavior: "smooth", block: "start" });
     setTimeout(() => document.getElementById("paste-text")?.focus(), 300);
   });
+  document.getElementById("undo-btn")?.addEventListener("click", () => App.page.undoLast());
   document.getElementById("quick-example")?.addEventListener("click", () => App.page.resetToExample());
   App.page.render();
   App.page.loadSchedules();

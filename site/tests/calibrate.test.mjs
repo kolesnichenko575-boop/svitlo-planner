@@ -71,3 +71,18 @@ test("example flag: fresh page is the author's example; a change clears it; rese
   assert.equal(mem.size, 0);
   assert.equal(app.windows[0].start, "18:00");
 });
+
+test("an assistant write is undone by page code, not by a prompt rule", async () => {
+  const { registerActions } = await import("../site-actions.js");
+  const { App: A } = await import("../js/app.js");
+  A.page = new A({ storage: null });
+  const list = {}; registerActions({ register: (a) => { list[a.name] = a; } });
+  assert.match(list.set_battery.description, /undo/);
+  assert.doesNotMatch(list.get_plan.description, /undo/);
+  await list.set_battery.execute({ socPercent: 30 });
+  assert.equal(A.page.battery.socPercent, 30);
+  assert.ok(A.page.undo);
+  assert.equal(A.page.undoLast(), true);
+  assert.equal(A.page.battery.socPercent, 100);
+  assert.equal(A.page.undoLast(), false);
+});

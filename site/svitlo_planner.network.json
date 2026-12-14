@@ -140,7 +140,7 @@
       "name": "website_set_battery",
       "toolbox": "website_set_battery",
       "function": {
-        "description": "Changes the planner on the visitor's page only. Change the battery setup on the page, keeping fields that are not given. Call it only with numbers the visitor gave. Returns the new battery and version, or ok false with a reason.",
+        "description": "Changes the planner on the visitor's page only. Change the battery setup on the page, keeping fields that are not given. Call it only with numbers the visitor gave. Returns the new battery and version, or ok false with a reason. The page shows the change at once, and the visitor can undo it with one tap.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -187,7 +187,7 @@
       "name": "website_set_devices",
       "toolbox": "website_set_devices",
       "function": {
-        "description": "Changes the planner on the visitor's page only. Replace the whole device list on the page. First call website_get_plan and keep the devices the visitor did not ask to remove. Devices of 1000 W or more count as heavy: the plan moves them to grid-on windows. Returns the new list, or ok false with a reason.",
+        "description": "Changes the planner on the visitor's page only. Replace the whole device list on the page. First call website_get_plan and keep the devices the visitor did not ask to remove. Devices of 1000 W or more count as heavy: the plan moves them to grid-on windows. Returns the new list, or ok false with a reason. The page shows the change at once, and the visitor can undo it with one tap.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -235,7 +235,7 @@
       "name": "website_set_outages",
       "toolbox": "website_set_outages",
       "function": {
-        "description": "Changes the planner on the visitor's page only. Replace the outage schedule for today and tomorrow with the windows the visitor gave, typed or pasted from their power company's post or read from a picture they describe. Read every time range for their group, and ask which day it is for when the post does not say. Returns the new windows, or ok false with a reason.",
+        "description": "Changes the planner on the visitor's page only. Replace the outage schedule for today and tomorrow with the windows the visitor gave, typed or pasted from their power company's post or read from a picture they describe. Read every time range for their group, and ask which day it is for when the post does not say. Returns the new windows, or ok false with a reason. The page shows the change at once, and the visitor can undo it with one tap.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -287,7 +287,7 @@
       "name": "website_use_published_schedule",
       "toolbox": "website_use_published_schedule",
       "function": {
-        "description": "Changes the planner on the visitor's page only. Odesa only: fill today's and tomorrow's outages from DTEK's published schedule for one group (queue), such as 3.1. website_get_plan shows under publishedSchedule whether a schedule is loaded, its groups and DTEK's update time. Possible outages count as outages unless includeMaybe is false. If it returns ok false (no schedule for today, unknown group), ask the visitor for the times from their power company's post and use website_set_outages.",
+        "description": "Changes the planner on the visitor's page only. Odesa only: fill today's and tomorrow's outages from DTEK's published schedule for one group (queue), such as 3.1. website_get_plan shows under publishedSchedule whether a schedule is loaded, its groups and DTEK's update time. Possible outages count as outages unless includeMaybe is false. If it returns ok false (no schedule for today, unknown group), ask the visitor for the times from their power company's post and use website_set_outages. The page shows the change at once, and the visitor can undo it with one tap.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
@@ -311,7 +311,7 @@
       "name": "website_calibrate_from_outage",
       "toolbox": "website_calibrate_from_outage",
       "function": {
-        "description": "Changes the planner on the visitor's page only. Learn the home's real average load from one outage that already happened: when the power went off and came back, and the battery charge at both moments. The measured load includes the inverter and every device, and the plan switches to it. Use only numbers the visitor gave. Returns the measured load, or ok false with a reason.",
+        "description": "Changes the planner on the visitor's page only. Learn the home's real average load from one outage that already happened: when the power went off and came back, and the battery charge at both moments. The measured load includes the inverter and every device, and the plan switches to it. Use only numbers the visitor gave. Returns the measured load, or ok false with a reason. The page shows the change at once, and the visitor can undo it with one tap.",
         "parameters": {
           "type": "object",
           "additionalProperties": false,
