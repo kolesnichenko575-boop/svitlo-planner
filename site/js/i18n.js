@@ -195,6 +195,14 @@ const UK = {
 
 export const DICTS = { en: EN, uk: UK };
 
+// The example's device names, shown in the page's language. A visitor's own names are kept as typed.
+const DEVICE_UK = {
+  "Wi-Fi router": "Wi-Fi роутер", "Fridge": "Холодильник", "Laptop": "Ноутбук", "LED lights": "LED-світло",
+  "Phone chargers": "Зарядки телефонів", "Gas boiler pump": "Насос газового котла", "Electric kettle": "Електрочайник",
+  "Washing machine": "Пральна машина",
+};
+export function deviceName(name) { return current === "uk" ? (DEVICE_UK[name] ?? name) : name; }
+
 const KEY = "svitlo.lang";
 
 export function pickLang(saved, navLangs = []) {

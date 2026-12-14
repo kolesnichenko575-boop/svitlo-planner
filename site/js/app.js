@@ -1,7 +1,7 @@
 // Page object for Svitlo Planner. The page's own forms and the agent's site actions
 // both call these methods, so they share one set of rules and one state.
 import { validateBattery, validateDevice, validateOutages, simulate, calibrate, toMinutes, toClock } from "./planner-core.js";
-import { t, initLang, setLang, lang, applyStatic } from "./i18n.js";
+import { t, initLang, setLang, lang, applyStatic, deviceName } from "./i18n.js";
 import { SCHEDULE_URL, validateSchedules, groupsIn, windowsForGroup } from "./schedules.js";
 import { parseWindowsForGroup, rowsToWindows, pickerTime } from "./manual-entry.js";
 
@@ -201,7 +201,7 @@ export class App {
     const advice = [];
     for (const o of p.outages) if (!o.lasts) advice.push(t("adviceReserve", dw(o), s.battery.minSocPercent));
     const longOn = p.gridOnWindows.filter((w) => windowMinutes(w) >= 60).slice(0, 2).map((w) => `${w.from}–${w.to}`);
-    for (const d of s.devices.filter((x) => x.watts >= 1000)) advice.push(longOn.length ? t("adviceHeavy", d.name, d.watts, longOn.join(t("or"))) : t("adviceHeavyNone", d.name, d.watts));
+    for (const d of s.devices.filter((x) => x.watts >= 1000)) advice.push(longOn.length ? t("adviceHeavy", deviceName(d.name), d.watts, longOn.join(t("or"))) : t("adviceHeavyNone", deviceName(d.name), d.watts));
     $("plan-advice").innerHTML = advice.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
     $("plan-chart").innerHTML = p.timeline.map((x) => `<div class="bar ${x.gridOn ? "on" : "off"}" style="height:${Math.max(2, x.soc)}%" title="${x.t}: ${x.soc} %"></div>`).join("");
     if ($("axis-start") && p.timeline.length) {
@@ -237,7 +237,7 @@ App.prototype.renderDevices = function renderDevices(s) {
 
 function deviceRowHtml(d = { name: "", watts: "", hoursPerDay: "" }) {
   return `<li class="device-row">
-<input type="text" maxlength="40" aria-label="${t("devName")}" placeholder="${t("devName")}" data-f="name" value="${escapeHtml(d.name)}">
+<input type="text" maxlength="40" aria-label="${t("devName")}" placeholder="${t("devName")}" data-f="name" value="${escapeHtml(deviceName(d.name))}">
 <label><input type="number" min="1" max="10000" inputmode="numeric" data-f="watts" value="${d.watts}"> ${t("devWatts")}</label>
 <label><input type="number" min="0.1" max="24" step="0.1" inputmode="decimal" data-f="hoursPerDay" value="${d.hoursPerDay}"> ${t("devHours")}</label>
 <button type="button" class="remove" aria-label="${t("removeDevice")}">✕</button></li>`;
@@ -253,7 +253,7 @@ App.prototype.renderOutages = function renderOutages(s) {
       const sel = $("group-select");
       const want = s.outageGroup || sel.value;
       sel.innerHTML = `<option value="">${t("chooseGroup")}</option>` + pub.groups.map((g) => `<option${g === want ? " selected" : ""}>${g}</option>`).join("");
-      $("published-note").textContent = `${pub.sample ? t("sampleNote") : ""}${t("dtekUpdate", pub.updatedByProvider)}`;
+      $("published-note").textContent = pub.sample ? t("sampleNote").trim() : t("dtekUpdate", pub.updatedByProvider);
     }
   }
   $("outage-source").textContent = s.outageSource === "published" ? t("fromPublished", s.outageGroup) : t("byHand");
