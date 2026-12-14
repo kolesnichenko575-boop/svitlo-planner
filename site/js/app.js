@@ -347,7 +347,7 @@ if (typeof document !== "undefined") {
   const offline = document.getElementById("offline-status");
   const showOffline = () => { if (offline) offline.textContent = navigator.onLine === false ? t("offlineNow") : (navigator.serviceWorker?.controller ? t("offlineReady") : ""); };
   window.addEventListener("online", showOffline); window.addEventListener("offline", showOffline);
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
+  if ("serviceWorker" in navigator && globalThis.isSecureContext) {
     navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready).then(showOffline).catch(() => {});
     navigator.serviceWorker.addEventListener?.("controllerchange", showOffline);
   }
