@@ -3,6 +3,8 @@
 // The page needs the mount markup from assistant-section.html.
 // Svitlo Planner has no irreversible actions, so reviewDetails() needs no page import.
 
+import { t } from "./js/i18n.js";
+
 /**
  * Boots the browser runtime in the page's assistant section.
  *
@@ -14,7 +16,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "Tell me your battery, your devices and your outage schedule, and I will plan your day: how long the battery lasts, what to switch off, and when to run the kettle or the washing machine.";
+  static get GREETING() { return t("aGreeting"); }
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -45,15 +47,15 @@ export class AssistantMount {
       booted.engine.onConsent = AssistantMount.consent;
       const needsKey = AssistantMount.needsKey(booted.engine);
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
-        : "Assistant connected to this page.";
+        ? t("aNeedsKey")
+        : t("aConnected");
       if (!needsKey) {
         AssistantMount.greet();
       }
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = t("aFailed");
       console.error("Assistant startup failed", error);
       return null;
     }
@@ -229,7 +231,7 @@ export class AssistantMount {
     dialog.append(heading, sentence);
     const exact = document.createElement("details");
     const exactLabel = document.createElement("summary");
-    exactLabel.textContent = "Technical details";
+    exactLabel.textContent = t("aTech");
     const exactText = document.createElement("pre");
     exactText.textContent = content.exact;
     exact.append(exactLabel, exactText);
@@ -293,12 +295,12 @@ if (typeof window !== "undefined") {
   if (open) {
     open.addEventListener("click", async () => {
       open.disabled = true;
-      open.textContent = "Loading the assistant…";
-      document.querySelector("#assistant-status").textContent = "Connecting the assistant…";
+      open.textContent = t("aLoading");
+      document.querySelector("#assistant-status").textContent = t("aConnecting");
       const engine = await AssistantMount.start();
       open.hidden = engine !== null;
       open.disabled = false;
-      open.textContent = "Try again";
+      open.textContent = t("aRetry");
     }, { once: false });
   } else {
     await AssistantMount.start();

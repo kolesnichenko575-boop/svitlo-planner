@@ -1,7 +1,7 @@
 // Page object for Svitlo Planner. The page's own forms and the agent's site actions
 // both call these methods, so they share one set of rules and one state.
 import { validateBattery, validateDevice, validateOutages, simulate, calibrate, toMinutes, toClock } from "./planner-core.js";
-import { t, initLang, setLang, lang, applyStatic, deviceName } from "./i18n.js";
+import { t, initLang, setLang, lang, applyStatic, deviceName, trReason } from "./i18n.js";
 import { SCHEDULE_URL, validateSchedules, groupsIn, windowsForGroup } from "./schedules.js";
 import { parseWindowsForGroup, rowsToWindows, pickerTime } from "./manual-entry.js";
 
@@ -335,15 +335,15 @@ if (typeof document !== "undefined") {
   form?.addEventListener("submit", (e) => {
     e.preventDefault();
     const r = App.page.setBattery({ capacityWh: form.capacityWh.value, socPercent: form.socPercent.value, minSocPercent: form.minSocPercent.value, chargePowerW: form.chargePowerW.value, idleW: form.idleW.value });
-    document.getElementById("battery-error").textContent = r.ok ? "" : r.reason;
+    document.getElementById("battery-error").textContent = r.ok ? "" : trReason(r.reason);
   });
   const rows = document.getElementById("outage-rows");
   const err = document.getElementById("outage-error");
   const saveRows = () => {
     const r = rowsToWindows(readRows());
-    if (!r.ok) { err.textContent = r.reason; return; }
+    if (!r.ok) { err.textContent = trReason(r.reason); return; }
     const set = App.page.setOutages(r.windows, App.page.group);
-    err.textContent = set.ok ? "" : set.reason;
+    err.textContent = set.ok ? "" : trReason(set.reason);
     if (set.ok) App.page.editorVersion = App.page.version;
   };
   rows?.addEventListener("change", saveRows);
@@ -361,22 +361,22 @@ if (typeof document !== "undefined") {
     const day = Number(document.getElementById("paste-day").value);
     const groupBox = document.getElementById("paste-group");
     const r = parseWindowsForGroup(text, groupBox?.value || App.page.group);
-    if (!r.ok) { err.textContent = r.field === "text" ? t("pasteNone") : r.reason; return; }
+    if (!r.ok) { err.textContent = r.field === "text" ? t("pasteNone") : trReason(r.reason); return; }
     const found = r.windows;
     const keep = App.page.windows.filter((w) => w.day !== day);
     const set = App.page.setOutages([...keep, ...found.map((w) => ({ ...w, day }))], r.group || App.page.group);
-    err.textContent = set.ok ? t("pasteSet", found.length, day) + (r.groups.length > 1 ? t("pasteGroups", r.groups) : "") : set.reason;
+    err.textContent = set.ok ? t("pasteSet", found.length, day) + (r.groups.length > 1 ? t("pasteGroups", r.groups) : "") : trReason(set.reason);
   });
   document.getElementById("group-use")?.addEventListener("click", () => {
     const group = document.getElementById("group-select").value;
     const r = App.page.usePublishedSchedule(group);
-    err.textContent = r.ok ? "" : r.reason;
+    err.textContent = r.ok ? "" : trReason(r.reason);
   });
   const cal = document.getElementById("cal-form");
   cal?.addEventListener("submit", (e) => {
     e.preventDefault();
     const r = App.page.calibrateFromOutage({ from: cal.from.value, to: cal.to.value, startPercent: cal.startPercent.value, endPercent: cal.endPercent.value });
-    if (!r.ok) document.getElementById("cal-result").textContent = r.reason;
+    if (!r.ok) document.getElementById("cal-result").textContent = trReason(r.reason);
   });
   document.getElementById("cal-off")?.addEventListener("click", () => App.page.setBattery({ useMeasured: false }));
   const devRows = document.getElementById("device-rows");
@@ -390,7 +390,7 @@ if (typeof document !== "undefined") {
     const list = [...devRows.querySelectorAll(".device-row")].map((li) => Object.fromEntries([...li.querySelectorAll("[data-f]")].map((el) => [el.dataset.f, el.value])))
       .filter((d) => d.name.trim() || d.watts);
     const r = App.page.setDevices(list);
-    devErr.textContent = r.ok ? t("devicesSaved") : r.reason;
+    devErr.textContent = r.ok ? t("devicesSaved") : trReason(r.reason);
   });
   document.getElementById("quick-paste")?.addEventListener("click", () => {
     const box = document.getElementById("paste-box"); if (box) box.open = true;

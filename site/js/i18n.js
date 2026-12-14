@@ -43,6 +43,17 @@ const EN = {
   exampleBanner: "You are looking at the author's real home in Odesa: DTEK group 3.2, a 5.12 kWh battery, about 4 hours without power a day. The outage times are an example, not today's schedule.",
   quickPaste: "Paste today's outage post",
   quickExample: "Show the author's example again",
+  sourceLink: "source code",
+  madeIn: "Made in Odesa",
+  pageTitle: "Svitlo Planner — get through power outages",
+  aGreeting: "Tell me your battery, your devices and your outage schedule, and I will plan your day: how long the battery lasts, what to switch off, and when to run the kettle or the washing machine.",
+  aNeedsKey: "Assistant needs your AI provider key. Add it in AI model settings below.",
+  aConnected: "Assistant connected to this page.",
+  aFailed: "The assistant could not load. You can still use the page directly.",
+  aLoading: "Loading the assistant…",
+  aConnecting: "Connecting the assistant…",
+  aRetry: "Try again",
+  aTech: "Technical details",
   pasteSummary: "Paste a schedule post",
   pasteLabel: "Paste the text, for example: Group 3.2: 08:00–11:30, 18:00–22:00",
   pasteFor: "For",
@@ -125,7 +136,7 @@ const UK = {
   loadLine: (w, src) => `Навантаження під час відключень: у середньому ${w} Вт (${src === "measured" ? "виміряно з вашого останнього відключення" : "за списком приладів"}).`,
   adviceReserve: (o, reserve) => `Батарея дійде до резерву ${reserve} % о ${o.runsOutAt} ${o.dayWord}. Тримайте навантаження до ${o.maxSteadyLoadW} Вт, щоб дотягнути до ${o.to}.`,
   adviceHeavy: (name, w, wins) => `${name} (${w} Вт) вмикайте, коли є світло: ${wins}.`,
-  adviceHeavyNone: (name, w) => `Для «${name}» (${w} Вт) немає години зі світлом у цей період.`,
+  adviceHeavyNone: (name, w) => `Для «${name}» (${w} Вт) у цей період немає проміжку зі світлом від години.`,
   or: " або ",
   vNone: "У найближчі 24 години відключень немає.",
   vNoneDetail: (c) => `${c} Додайте години нижче, якщо обленерго оголосило відключення.`,
@@ -133,7 +144,7 @@ const UK = {
   vNext: (o) => `Наступне відключення ${o.dayWord} ${o.from}–${o.to}.`,
   vBad: (o) => `Батарея сяде ${o.dayWord} о ${o.runsOutAt}.`,
   vBadDetail: (next, o) => `${next} Тримайте навантаження до ${o.maxSteadyLoadW} Вт, щоб дотягнути до ${o.to}.`,
-  vGood: (n) => `Батареї вистачить на ${n === 1 ? "відключення" : `усі ${n} відключення`}.`,
+  vGood: (n) => `Батареї вистачить на ${n === 1 ? "відключення" : `всі ${n} ${(n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? "відключення" : "відключень"}`}.`,
   vGoodDetail: (next, low, c) => `${next} Найнижчий заряд ${low} %. ${c}`,
   outagesHeading: "Графік відключень",
   outagesHint: "Перепишіть години з поста або картинки обленерго. Натисніть на час, щоб змінити.",
@@ -142,13 +153,24 @@ const UK = {
   exampleBanner: "Це справжній дім автора в Одесі: група ДТЕК 3.2, батарея 5,12 кВт·год, близько 4 годин без світла на день. Час відключень тут — приклад, а не сьогоднішній графік.",
   quickPaste: "Вставити сьогоднішній пост із графіком",
   quickExample: "Показати приклад автора знову",
+  sourceLink: "вихідний код",
+  madeIn: "Зроблено в Одесі",
+  pageTitle: "Svitlo Planner — переживіть відключення світла",
+  aGreeting: "Розкажіть про батарею, прилади і графік відключень, і я спланую ваш день: на скільки вистачить батареї, що вимкнути і коли вмикати чайник чи пральну машину.",
+  aNeedsKey: "Помічнику потрібен ключ вашого постачальника ШІ. Додайте його в налаштуваннях моделі ШІ нижче.",
+  aConnected: "Помічник підключений до цієї сторінки.",
+  aFailed: "Помічник не завантажився. Сторінкою можна користуватися і без нього.",
+  aLoading: "Завантажую помічника…",
+  aConnecting: "Підключаю помічника…",
+  aRetry: "Спробувати ще раз",
+  aTech: "Технічні подробиці",
   pasteSummary: "Вставити пост із графіком",
   pasteLabel: "Вставте текст, наприклад: Черга 3.2: 08:00–11:30, 18:00–22:00",
   pasteFor: "На",
   pasteGroup: "Ваша черга",
   pasteGroups: (gs) => ` Черги в цьому пості: ${gs.join(", ")}.`,
   pasteApply: "Взяти ці години",
-  pasteNone: "Не знайшов годин. Напишіть так: 08:00–11:30, 18:00–22:00.",
+  pasteNone: "Години не знайдено. Напишіть так: 08:00–11:30, 18:00–22:00.",
   pasteSet: (n, day) => `Додано відключень: ${n}, на ${day ? "завтра" : "сьогодні"}. Перевірте нижче.`,
   groupLabel: "Одеса: ваша черга ДТЕК",
   groupUse: "Взяти мою чергу",
@@ -165,12 +187,12 @@ const UK = {
   chargePower: "Потужність заряду від мережі, Вт",
   idle: "Власне споживання інвертора, Вт",
   update: "Оновити",
-  calHeading: "Навчитися з останнього відключення",
+  calHeading: "Порахувати за останнім відключенням",
   calHint: "Найчесніша цифра — та, яку ваш дім справді спожив. Вкажіть останнє відключення і заряд до і після: сайт порахує ваше справжнє середнє навантаження разом з інвертором.",
   calStart: "Заряд, коли вимкнули світло, %",
   calEnd: "Заряд, коли дали світло, %",
   calFrom: "Вимкнули о", calTo: "Дали о",
-  calApply: "Рахувати за моїм навантаженням",
+  calApply: "Рахувати за моїм справжнім навантаженням",
   calOff: "Рахувати за списком приладів",
   calResult: (w, wh, h) => `Дім спожив ${wh} Вт·год за ${h} год: у середньому близько ${w} Вт. Тепер план рахує за цією цифрою.`,
   calUsing: (w) => `План рахує за вашим виміряним навантаженням: ${w} Вт.`,
@@ -185,9 +207,9 @@ const UK = {
   limitsHeading: "Чого цей сайт не вміє",
   limits: [
     "Він сам не знає ваших годин відключень. Ви вводите їх, вставляєте пост обленерго або берете чергу Одеси з файлу графіків.",
-    "Графік Одеси зараз — приклад. Автоматичне читання ДТЕК вимкнене: robots.txt ДТЕК не дозволяє роботів.",
+    "Графік Одеси зараз — приклад. Автоматичне читання ДТЕК вимкнене: robots.txt ДТЕК забороняє автоматичне читання сайту.",
     "Він читає текст, а не картинки графіків.",
-    "Час роботи батареї — оцінка. Справжні батареї втрачають заряд на тепло, вік і холод. Навчання з останнього відключення робить оцінку точнішою.",
+    "Час роботи батареї — оцінка. Справжні батареї втрачають заряд на тепло, вік і холод. Розрахунок за останнім відключенням робить оцінку точнішою.",
     "Він ніколи нічого не вмикає і не вимикає у вас вдома.",
   ],
   askHeading: "Запитати Svitlo Planner",
@@ -240,8 +262,51 @@ export function t(key, ...args) {
 export function applyStatic(doc = globalThis.document) {
   if (!doc) return;
   doc.documentElement.lang = current;
+  doc.title = t("pageTitle");
   doc.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   doc.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
   const lim = doc.getElementById("limits-list");
   if (lim) lim.innerHTML = t("limits").map((x) => `<li>${x}</li>`).join("");
+}
+
+// Messages from the planner core stay in English (agents read them too).
+// On the page they are shown in the visitor's language.
+const REASON_UK = [
+  [/^Battery capacity must be between 1 and 100000 Wh\.$/, () => "Ємність батареї має бути від 1 до 100000 Вт·год."],
+  [/^Charge level must be 0–100 %\.$/, () => "Заряд має бути 0–100 %."],
+  [/^Reserve must be 0–99 %\.$/, () => "Резерв має бути 0–99 %."],
+  [/^Charging power must be 0–50000 W\.$/, () => "Потужність заряду має бути 0–50000 Вт."],
+  [/^Efficiency must be between 0\.5 and 1\.$/, () => "ККД має бути від 0,5 до 1."],
+  [/^Inverter self-use must be 0–500 W\.$/, () => "Власне споживання інвертора має бути 0–500 Вт."],
+  [/^Measured load must be 1–20000 W\.$/, () => "Виміряне навантаження має бути 1–20000 Вт."],
+  [/^Set the battery capacity first\.$/, () => "Спершу вкажіть ємність батареї."],
+  [/^Charge levels must be 0–100 %\.$/, () => "Заряд має бути 0–100 %."],
+  [/^The charge at the end must be lower than at the start\.$/, () => "Заряд у кінці має бути меншим, ніж на початку."],
+  [/^The outage must last between a few minutes and 48 hours\.$/, () => "Відключення має тривати від кількох хвилин до 48 годин."],
+  [/^Give the times like 18:00 and 22:00\.$/, () => "Вкажіть час так: 18:00 і 22:00."],
+  [/^Give the device a name\.$/, () => "Вкажіть назву приладу."],
+  [/^(.+): power must be 1–10000 W\.$/, (m) => `${deviceName(m[1])}: потужність має бути 1–10000 Вт.`],
+  [/^(.+): hours per day must be above 0 and at most 24\.$/, (m) => `${deviceName(m[1])}: годин на добу — більше 0 і не більше 24.`],
+  [/^Give a list of at most 30 devices\.$/, () => "Не більше 30 приладів у списку."],
+  [/^Outages must be a list\.$/, () => "Відключення мають бути списком."],
+  [/^At most 24 outage windows\.$/, () => "Не більше 24 відключень."],
+  [/^Day must be 0 \(today\) or 1 \(tomorrow\)\.$/, () => "День має бути 0 (сьогодні) або 1 (завтра)."],
+  [/^Times must look like 08:00, got (.*)\.$/, (m) => `Час має бути у форматі 08:00, а вказано ${m[1]}.`],
+  [/^Outage (.*) has no length\.$/, (m) => `Відключення ${m[1]} не має тривалості.`],
+  [/^Row (\d+): pick both times\.$/, (m) => `Рядок ${m[1]}: оберіть обидва часи.`],
+  [/^Row (\d+): the outage has no length\.$/, (m) => `Рядок ${m[1]}: відключення не має тривалості.`],
+  [/^No times found\..*$/, () => "Години не знайдено. Напишіть так: 08:00–11:30, 18:00–22:00."],
+  [/^The post lists several groups \((.*)\)\. Say which one is yours\.$/, (m) => `У пості кілька черг (${m[1]}). Вкажіть свою.`],
+  [/^Group (.+) is not in this post\. It lists: (.*)\.$/, (m) => `Черги ${m[1]} немає в цьому пості. Є: ${m[2]}.`],
+  [/^Group (.+) is named, but no times were found for it\.$/, (m) => `Чергу ${m[1]} названо, але годин для неї не знайдено.`],
+  [/^No published schedule is loaded\..*$/, () => "Опублікований графік не завантажено. Введіть години відключень вручну."],
+  [/^The published schedule has no data for (.+)\. Enter today's outage times by hand\.$/, (m) => `В опублікованому графіку немає даних на ${m[1]}. Введіть сьогоднішні години вручну.`],
+  [/^Group (.+) is not in the published schedule\. Groups: (.*)\.$/, (m) => `Черги ${m[1]} немає в опублікованому графіку. Є черги: ${m[2]}.`],
+  [/^"(.+)" is not a group name like 3\.1\.$/, (m) => `«${m[1]}» — не схоже на номер черги (наприклад, 3.1).`],
+];
+export function trReason(msg) {
+  const text = String(msg ?? "");
+  if (current !== "uk") return text;
+  for (const [re, f] of REASON_UK) { const m = text.match(re); if (m) return f(m); }
+  return text;
 }
