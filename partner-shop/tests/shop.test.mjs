@@ -19,7 +19,7 @@ await registerActions({ register: registry.register.bind(registry, { base: BASE,
 
 test("network is valid and calls only Svitlo Planner, after consent", () => {
   assert.deepEqual(validateNetwork(network).errors, []);
-  assert.deepEqual(manifest.allowed_peers, ["http://localhost:8080"]);
+  assert.deepEqual(manifest.allowed_peers, ["https://kolesnichenko575-boop.github.io"]);
   assert.equal(manifest.peer_policy.mode, "closed");
 });
 
@@ -29,7 +29,7 @@ test("assistant reads the catalog and is offered the Svitlo Planner partner", as
     frontMan: network.findFrontMan(), history: [], llm: model, confirmWebsiteActions: async () => true };
   const r = await runAgent(ctx, ctx.frontMan, "How big is the 1000?", null, []);
   assert.match(r.text, /1024/);
-  assert.ok(model.toolNames(0).includes("svitlo_planner"));
+  assert.ok(model.toolNames(0).includes("svitlo_planner_svitlo_planner"));
   const read = model.toolResults(1)[0];
   assert.equal(read.status, "succeeded");
   assert.equal(read.result.demo, true);

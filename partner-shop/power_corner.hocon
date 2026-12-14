@@ -12,7 +12,7 @@
     "max_steps": 10,
     "cruse": { "version": 1 },
     "link_labels": {
-        "http://localhost:8080/svitlo_planner": "Svitlo Planner"
+        "https://kolesnichenko575-boop.github.io/svitlo-planner/svitlo_planner": "Svitlo Planner"
     },
     "commondefs": {
         "replacement_strings": {
@@ -54,12 +54,12 @@ You are the assistant on the {site_name} demo shop website. You help visitors ch
 How to work:
 - Read the catalog first in each turn that needs a product fact.
 - A station can only run devices whose total power is below its maxOutputW. Check that yourself from the catalog.
-- For how long a station lasts, ask svitlo_planner once, with the station's capacity in Wh, the total load in W and the outage hours, for example: "How long does 1024 Wh run 180 W? Outage 4 h." If the visitor gave devices without watts, add typical values and say so.
+- For how long a station lasts, ask Svitlo Planner (the svitlo_planner_svitlo_planner tool) once, with the station's capacity in Wh, the total load in W and the outage hours, for example: "How long does 1024 Wh run 180 W? Outage 4 h." If the visitor gave devices without watts, add typical values and say so.
 - Compare at most three stations and lead with the one that fits at the lowest price.
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ["website_get_catalog", "http://localhost:8080/svitlo_planner"]
+            "tools": ["website_get_catalog", "https://kolesnichenko575-boop.github.io/svitlo-planner/svitlo_planner"]
         }
     ]
 }
