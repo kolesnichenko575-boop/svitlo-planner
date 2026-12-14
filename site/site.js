@@ -4,6 +4,7 @@
 // Svitlo Planner has no irreversible actions, so reviewDetails() needs no page import.
 
 import { t } from "./js/i18n.js";
+import { App, verdict } from "./js/app.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -52,6 +53,10 @@ export class AssistantMount {
       if (!needsKey) {
         AssistantMount.greet();
       }
+      AssistantMount.watchForModelErrors();
+      if (needsKey) {
+        document.querySelector("#ns-msgs")?.append(AssistantMount.noAiAnswer("noAiKeyTitle"));
+      }
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
@@ -72,6 +77,35 @@ export class AssistantMount {
     return !engine.mockLLM
       && !engine.publisherFundedLLM
       && (!engine.byokKey || engine.byokKey === "demo");
+  }
+
+  /**
+   * When the visitor's model fails (a busy free model, a rate limit, a bad key), answer
+   * anyway from the page's own calculation, with no AI, and say plainly that it is that.
+   */
+  static watchForModelErrors() {
+    const box = document.querySelector("#ns-msgs");
+    if (!box || AssistantMount.errorWatch) return;
+    const FAIL = /reached its limit|HTTP 4\d\d|HTTP 5\d\d|Provider returned error|could not reach/i;
+    AssistantMount.errorWatch = new MutationObserver(() => {
+      const bots = [...box.querySelectorAll(".ns-msg.bot")];
+      const last = bots[bots.length - 1];
+      if (!last || last.dataset.svitloChecked || !FAIL.test(last.textContent)) return;
+      last.dataset.svitloChecked = "1";
+      last.after(AssistantMount.noAiAnswer());
+    });
+    AssistantMount.errorWatch.observe(box, { childList: true, subtree: true });
+  }
+
+  /** The current plan as a chat bubble, made by page code. */
+  static noAiAnswer(title = "noAiTitle") {
+    const s = App.page.getState();
+    const v = verdict(s.battery, s.plan);
+    const el = document.createElement("div");
+    el.className = "ns-msg bot svitlo-no-ai";
+    const lines = s.plan.outages.map((o) => `${t(o.day)} ${o.from}–${o.to}: ${o.lasts ? t("lastsLeft", o.chargeAtEndPercent) : t("runsOutAt", o.runsOutAt)}`);
+    el.innerHTML = `<strong>${t(title)}</strong><br>${v.line} ${v.detail}<br>${lines.join("<br>")}<br><em>${t("noAiHint")}</em>`;
+    return el;
   }
 
   /**

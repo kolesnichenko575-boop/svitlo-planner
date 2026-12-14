@@ -63,6 +63,9 @@ const EN = {
   srcExample: "Example times from the author's home (group 3.2), not today's schedule.",
   srcPost: (g, at) => `From the post you pasted, group ${g || "?"}, at ${at || "?"} (Kyiv). You can still edit the times below.`,
   srcAssistant: (at) => `Set by the assistant at ${at || "?"} (Kyiv) from what you told it. Check them below, or press Undo.`,
+  noAiTitle: "The AI model is busy right now, so here is your plan from the page's own calculation (no AI):",
+  noAiKeyTitle: "No AI is connected yet, and you don't need one for the plan. Here it is, from the page's own calculation:",
+  noAiHint: "Change the battery or outage times on the page and this plan updates at once. Try the assistant again in a minute, or connect another AI provider in the settings below.",
   pasteSummary: "Paste a schedule post",
   pasteLabel: "Paste the text, for example: Group 3.2: 08:00–11:30, 18:00–22:00",
   pasteFor: "For",
@@ -182,6 +185,9 @@ const UK = {
   srcExample: "Приклад: години з дому автора (черга 3.2), не сьогоднішній графік.",
   srcPost: (g, at) => `З вставленого поста, черга ${g || "?"}, о ${at || "?"} (за Києвом). Години нижче можна змінити.`,
   srcAssistant: (at) => `Встановив помічник о ${at || "?"} (за Києвом) з ваших слів. Перевірте нижче або натисніть «Скасувати».`,
+  noAiTitle: "Модель ШІ зараз зайнята, тому ось ваш план з розрахунку самої сторінки (без ШІ):",
+  noAiKeyTitle: "ШІ ще не підключено, але для плану він не потрібен. Ось план з розрахунку самої сторінки:",
+  noAiHint: "Змініть батарею чи години відключень на сторінці, і план одразу оновиться. Спробуйте помічника ще раз за хвилину або підключіть іншого постачальника ШІ в налаштуваннях нижче.",
   pasteSummary: "Вставити пост із графіком",
   pasteLabel: "Вставте текст, наприклад: Черга 3.2: 08:00–11:30, 18:00–22:00",
   pasteFor: "На",
@@ -260,6 +266,11 @@ let current = "en";
 export function initLang() {
   let saved = null;
   try { saved = globalThis.localStorage?.getItem(KEY); } catch { /* storage off */ }
+  // A link can choose the language: ?lang=en or ?lang=uk wins over what was saved.
+  try {
+    const q = new URLSearchParams(globalThis.location?.search ?? "").get("lang");
+    if (q === "en" || q === "uk") { saved = q; globalThis.localStorage?.setItem(KEY, q); }
+  } catch { /* no location */ }
   current = pickLang(saved, globalThis.navigator?.languages ?? []);
   return current;
 }
