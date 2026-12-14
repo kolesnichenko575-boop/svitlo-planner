@@ -1,4 +1,4 @@
-import { catalog, runtime, USABLE, EFFICIENCY } from "./catalog.js";
+import { catalog, runtime, USABLE, EFFICIENCY } from "./catalog.js?v=2";
 const c = catalog();
 document.getElementById("svitlo-link").href = c.svitloPlannerUrl;
 const load = document.getElementById("load-w"), outage = document.getElementById("outage-h");
