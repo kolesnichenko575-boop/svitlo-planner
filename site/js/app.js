@@ -44,6 +44,7 @@ export class App {
     this.schedules = null;
     this.published = { status: "not_loaded", reason: "" };
     this.editorVersion = -1;
+    this.isExample = true; // true until the visitor saves anything of their own
     this.restore();
   }
 
@@ -54,6 +55,7 @@ export class App {
     if (!raw) return;
     try {
       const d = JSON.parse(raw);
+      this.isExample = false;
       const b = validateBattery(d.battery ?? {}); if (b.ok) this.battery = b.battery;
       if (Array.isArray(d.devices) && d.devices.every((x) => validateDevice(x).ok)) this.devices = d.devices.map((x) => validateDevice(x).device);
       if (Array.isArray(d.windows) && validateOutages(d.windows).ok) this.windows = d.windows;
@@ -69,7 +71,15 @@ export class App {
     } catch { /* storage full or off */ }
   }
 
-  changed() { this.version++; this.persist(); this.render(); }
+  changed() { this.version++; this.isExample = false; this.persist(); this.render(); }
+
+  /** Forget what this visitor saved and show the author's example again. */
+  resetToExample() {
+    try { this.storage?.removeItem(STORE); } catch { /* ignore */ }
+    const fresh = new App({ storage: null });
+    for (const k of ["battery", "lastCalibration", "devices", "windows", "group", "outageSource"]) this[k] = fresh[k];
+    this.isExample = true; this.version++; this.render();
+  }
 
   /**
    * Read the published Odesa schedule (data/odesa-schedules.json, same origin).
@@ -181,10 +191,14 @@ export class App {
   }
 
   render() {
+    if (typeof document !== "undefined") {
+      const ex = document.getElementById("example-banner"); if (ex) ex.hidden = !this.isExample;
+      const rb = document.getElementById("quick-example"); if (rb) rb.hidden = this.isExample;
+    }
     if (typeof document === "undefined") return;
     const s = this.getState();
     const $ = (id) => document.getElementById(id);
-    $("now").textContent = `${s.today.weekday} ${s.today.date}, ${s.today.timeKyiv} ${t("kyivTime")}`;
+    $("now").textContent = `${new Intl.DateTimeFormat(lang() === "uk" ? "uk-UA" : "en-GB", { timeZone: "Europe/Kyiv", weekday: "short", day: "numeric", month: "long" }).format(new Date())}, ${s.today.timeKyiv} ${t("kyivTime")}`;
     const fill = (id, v) => { const el = $(id); if (el && document.activeElement !== el) el.value = v; };
     fill("battery-capacity", s.battery.capacityWh);
     fill("battery-soc", s.battery.socPercent);
@@ -378,6 +392,12 @@ if (typeof document !== "undefined") {
     const r = App.page.setDevices(list);
     devErr.textContent = r.ok ? t("devicesSaved") : r.reason;
   });
+  document.getElementById("quick-paste")?.addEventListener("click", () => {
+    const box = document.getElementById("paste-box"); if (box) box.open = true;
+    document.getElementById("outages")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => document.getElementById("paste-text")?.focus(), 300);
+  });
+  document.getElementById("quick-example")?.addEventListener("click", () => App.page.resetToExample());
   App.page.render();
   App.page.loadSchedules();
 }

@@ -56,3 +56,18 @@ test("Ukrainian for Ukrainian and Russian browsers, English otherwise; both dict
   assert.match(t("pasteSet", 2, 1), /завтра/);
   setLang("en");
 });
+
+test("example flag: fresh page is the author's example; a change clears it; reset brings it back", async () => {
+  const { App } = await import("../js/app.js");
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  const app = new App({ storage });
+  assert.equal(app.isExample, true);
+  app.setOutages([{ day: 0, start: "10:00", end: "12:00" }]);
+  assert.equal(app.isExample, false);
+  assert.equal(new App({ storage }).isExample, false);
+  app.resetToExample();
+  assert.equal(app.isExample, true);
+  assert.equal(mem.size, 0);
+  assert.equal(app.windows[0].start, "18:00");
+});

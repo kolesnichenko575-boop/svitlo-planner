@@ -75,3 +75,7 @@ footer{text-align:center;margin:1.5rem 0}
  .device-row input[type=number]{width:100%}
  #cal-form button,#add-device,#save-devices{width:100%;margin-top:.3rem}
 }
+
+.quick { margin: .8rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.quick .example { flex-basis: 100%; margin: 0; padding: .6rem .8rem; border-left: 4px solid #e0a100; background: #fff8e1; color: #3d3000; border-radius: 4px; font-size: .95rem; }
+.quick button.primary { font-size: 1.05rem; padding: .7rem 1.1rem; font-weight: 600; }
