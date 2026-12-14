@@ -51,7 +51,15 @@
     },
     {
       "name": "website_get_catalog",
-      "toolbox": "website_get_catalog"
+      "toolbox": "website_get_catalog",
+      "function": {
+        "description": "Reads only. Read the shop's power stations: capacity in Wh, the most power each can give at once (maxOutputW), weight and price in UAH, plus the demo notice and the link to Svitlo Planner. Call it first in each turn that needs any product fact.",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
     }
   ]
 }
