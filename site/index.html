@@ -34,7 +34,11 @@
 <div id="plan-chart" role="img" data-i18n-aria="chartLabel" aria-label="Battery charge, hour by hour"></div>
 <div class="chart-axis" aria-hidden="true"><span id="axis-start"></span><span id="axis-mid"></span><span id="axis-end"></span></div>
 <p class="legend" aria-hidden="true"><span class="key on"></span> <span data-i18n="legendOn">power on</span> <span class="key off"></span> <span data-i18n="legendOff">outage, bar height is battery charge</span></p>
-<ul id="plan-summary"></ul><p id="plan-load" class="hint"></p><ul id="plan-advice"></ul></section>
+<ul id="plan-summary"></ul><p id="plan-load" class="hint"></p><ul id="plan-advice"></ul>
+<details id="calc"><summary data-i18n="calcSummary">How this is calculated</summary>
+<p class="hint" data-i18n="calcIntro">Plain code on your device makes every number here. The assistant never does the maths: it only fills in the page and explains.</p>
+<div class="table-wrap"><table id="calc-table"></table></div>
+<p id="calc-note" class="hint"></p></details></section>
 <section id="outages"><h2 data-i18n="outagesHeading">Outage schedule</h2>
 <p class="hint" data-i18n="outagesHint">Copy the times from your power company's post or picture. Tap a time to change it.</p>
 <ul id="outage-rows" data-i18n-aria="outagesAria" aria-label="Outages for today and tomorrow"></ul>

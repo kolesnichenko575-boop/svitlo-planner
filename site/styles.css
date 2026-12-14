@@ -81,3 +81,8 @@ footer{text-align:center;margin:1.5rem 0}
 .quick button.primary { font-size: 1.05rem; padding: .7rem 1.1rem; font-weight: 600; }
 .undo { margin: .6rem 0 0; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
 .undo[hidden], .quick [hidden] { display: none; }
+#calc { margin-top: .8rem; }
+#calc summary { cursor: pointer; font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+#calc-table { border-collapse: collapse; font-size: .9rem; margin: .4rem 0; }
+#calc-table th, #calc-table td { border: 1px solid var(--line, #ccc); padding: .3rem .5rem; text-align: left; vertical-align: top; }

@@ -61,13 +61,15 @@ export class App {
       if (Array.isArray(d.windows) && validateOutages(d.windows).ok) this.windows = d.windows;
       if (typeof d.group === "string") this.group = d.group.slice(0, 10);
       if (d.lastCalibration) this.lastCalibration = d.lastCalibration;
+      if (["manual", "published", "post", "assistant"].includes(d.outageSource)) this.outageSource = d.outageSource;
+      if (typeof d.outageSetAt === "string") this.outageSetAt = d.outageSetAt.slice(0, 20);
     } catch { /* keep defaults */ }
   }
 
   /** Save on this device, so the plan opens with no internet. Nothing leaves the browser. */
   persist() {
     try {
-      this.storage?.setItem(STORE, JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, lastCalibration: this.lastCalibration, savedAt: new Date().toISOString() }));
+      this.storage?.setItem(STORE, JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, outageSource: this.outageSource, outageSetAt: this.outageSetAt, lastCalibration: this.lastCalibration, savedAt: new Date().toISOString() }));
     } catch { /* storage full or off */ }
   }
 
@@ -75,7 +77,7 @@ export class App {
 
   /** A copy of everything an agent action can change. */
   snapshot() {
-    return JSON.parse(JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, outageSource: this.outageSource, lastCalibration: this.lastCalibration }));
+    return JSON.parse(JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, outageSource: this.outageSource, outageSetAt: this.outageSetAt, lastCalibration: this.lastCalibration }));
   }
 
   /** Called by page code after an assistant change: keep the copy and show the Undo button. */
@@ -98,7 +100,7 @@ export class App {
   resetToExample() {
     try { this.storage?.removeItem(STORE); } catch { /* ignore */ }
     const fresh = new App({ storage: null });
-    for (const k of ["battery", "lastCalibration", "devices", "windows", "group", "outageSource"]) this[k] = fresh[k];
+    for (const k of ["battery", "lastCalibration", "devices", "windows", "group", "outageSource", "outageSetAt"]) this[k] = fresh[k];
     this.isExample = true; this.version++; this.render();
   }
 
@@ -182,7 +184,8 @@ export class App {
     if (!r.ok) return r;
     this.windows = windows.map((w) => ({ day: Number(w.day ?? 0), start: w.start, end: w.end }));
     this.group = String(group ?? "").slice(0, 10);
-    this.outageSource = source === "published" ? "published" : "manual";
+    this.outageSource = ["published", "post", "assistant"].includes(source) ? source : "manual";
+    this.outageSetAt = kyivNow().clock + " " + kyivNow().isoDate;
     this.changed();
     return { ok: true, outageWindows: this.windows, version: this.version };
   }
@@ -233,6 +236,19 @@ export class App {
     const dw = (o) => ({ ...o, dayWord: t(o.day) });
     $("plan-summary").innerHTML = p.outages.map((o) => `<li class="${o.lasts ? "ok" : "warn"}">${t(o.day)} ${o.from}–${o.to}: ${o.lasts ? t("lastsLeft", o.chargeAtEndPercent) : t("runsOutAt", o.runsOutAt)}</li>`).join("") || `<li>${t("noOutagesAhead")}</li>`;
     if ($("plan-load")) $("plan-load").textContent = t("loadLine", p.essentialLoadW, p.loadSource);
+    {
+      const eff = Math.round((s.battery.efficiency ?? 0.9) * 100);
+      const L = s.plan.essentialLoadW;
+      const rows = (s.plan.outages || []).map((o) => {
+        const whNeed = Math.round(L * o.hours / ((s.battery.efficiency ?? 0.9)));
+        const res = o.lasts ? t("lastsLeft", o.chargeAtEndPercent) : t("runsOutAt", o.runsOutAt);
+        return `<tr><td>${o.day === "tomorrow" ? t("tomorrow") : t("today")} ${o.from}–${o.to}</td><td>${o.hours}</td><td>${o.chargeAtStartPercent} %</td><td>${whNeed}</td><td>${res}</td></tr>`;
+      }).join("");
+      const tb = $("calc-table");
+      if (tb) tb.innerHTML = `<thead><tr><th>${t("calcOutage")}</th><th>${t("calcHours")}</th><th>${t("calcStart")}</th><th>${t("calcNeed")}</th><th>${t("calcResult")}</th></tr></thead><tbody>${rows}</tbody>`;
+      const cn = $("calc-note");
+      if (cn) cn.textContent = t("calcNote", s.battery.capacityWh, s.battery.minSocPercent, s.battery.chargePowerW, eff);
+    }
     const advice = [];
     for (const o of p.outages) if (!o.lasts) advice.push(t("adviceReserve", dw(o), s.battery.minSocPercent));
     const longOn = p.gridOnWindows.filter((w) => windowMinutes(w) >= 60).slice(0, 2).map((w) => `${w.from}–${w.to}`);
@@ -291,7 +307,12 @@ App.prototype.renderOutages = function renderOutages(s) {
       $("published-note").textContent = pub.sample ? t("sampleNote").trim() : t("dtekUpdate", pub.updatedByProvider);
     }
   }
-  $("outage-source").textContent = s.outageSource === "published" ? t("fromPublished", s.outageGroup) : t("byHand");
+  const src = this.isExample ? t("srcExample")
+    : s.outageSource === "published" ? t("fromPublished", s.outageGroup)
+    : s.outageSource === "post" ? t("srcPost", s.outageGroup, this.outageSetAt)
+    : s.outageSource === "assistant" ? t("srcAssistant", this.outageSetAt)
+    : t("byHand");
+  $("outage-source").textContent = src;
   // Rebuild the editor only when the change came from elsewhere, so typing is never interrupted.
   if (this.editorVersion === s.version) return;
   this.editorVersion = s.version;
@@ -385,7 +406,7 @@ if (typeof document !== "undefined") {
     if (!r.ok) { err.textContent = r.field === "text" ? t("pasteNone") : trReason(r.reason); return; }
     const found = r.windows;
     const keep = App.page.windows.filter((w) => w.day !== day);
-    const set = App.page.setOutages([...keep, ...found.map((w) => ({ ...w, day }))], r.group || App.page.group);
+    const set = App.page.setOutages([...keep, ...found.map((w) => ({ ...w, day }))], r.group || App.page.group, "post");
     err.textContent = set.ok ? t("pasteSet", found.length, day) + (r.groups.length > 1 ? t("pasteGroups", r.groups) : "") : trReason(set.reason);
   });
   document.getElementById("group-use")?.addEventListener("click", () => {

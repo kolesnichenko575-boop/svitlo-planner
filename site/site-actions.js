@@ -97,7 +97,7 @@ class SiteActions {
           windows: { type: "array", maxItems: 24, items: WINDOW },
         },
       },
-      execute: (args) => App.page.setOutages(args.windows, args.group),
+      execute: (args) => App.page.setOutages(args.windows, args.group, "assistant"),
     });
     actions.register({
       name: "use_published_schedule",
