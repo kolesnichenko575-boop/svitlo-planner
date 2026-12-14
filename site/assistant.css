@@ -101,3 +101,6 @@ body > dialog button { margin-right: 8px; }
 @media (prefers-color-scheme: dark) {
   #agent-app { --ns-bg:#1a2029; --ns-fg:#e8eaee; --ns-panelbg:#1a2029; --ns-msgbg:#232b36; --ns-border:#2c3440; --ns-muted:#a3aab6; }
 }
+/* The runtime draws widgets on white; keep their text dark on our dark theme. */
+#agent-app .ns-widget { background: var(--card, #1a2029); color: inherit; }
+#agent-app .ns-widget th, #agent-app .ns-widget td { color: inherit; border-color: var(--line, #3a4452); }
