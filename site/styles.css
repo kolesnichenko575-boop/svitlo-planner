@@ -53,3 +53,25 @@ button:disabled{opacity:.6;cursor:wait}
  .verdict-line{font-size:1.2rem}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Language, offline line, calibration and device editor (14.12). */
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.lang{background:var(--card);color:var(--brand);border:1px solid var(--line)}
+.offline{color:var(--good);font-weight:600}
+.offline:empty{display:none}
+button.secondary{background:var(--card);color:var(--brand);border:1px solid var(--line)}
+#cal-form label{min-width:14rem}
+#cal-result{color:var(--good);font-weight:600;min-height:1.2em}
+#device-rows{list-style:none;padding:0;margin:.5rem 0}
+.device-row{display:flex;align-items:center;gap:.5rem;margin:.4rem 0;flex-wrap:wrap}
+.device-row input[data-f=name]{width:12rem}
+.device-row input[type=number]{width:5.5rem}
+.device-row label{margin:0}
+.device-row .remove{background:var(--card);color:var(--bad);border:1px solid var(--line);min-width:44px;padding:0}
+#device-error{color:var(--good);min-height:1.2em}
+footer{text-align:center;margin:1.5rem 0}
+@media (max-width:520px){
+ .device-row input[data-f=name]{flex-basis:100%;width:100%}
+ .device-row label{display:inline-block;flex:1}
+ .device-row input[type=number]{width:100%}
+ #cal-form button,#add-device,#save-devices{width:100%;margin-top:.3rem}
+}

@@ -3,6 +3,7 @@
 // Every change here is reversible on the page, so none needs a confirmation dialog.
 import { App } from "./js/app.js";
 import { estimateAction } from "./js/estimate.js";
+import { readPostAction } from "./js/post-action.js";
 
 const WINDOW = {
   type: "object", additionalProperties: false, required: ["day", "start", "end"],
@@ -33,6 +34,8 @@ class SiteActions {
           socPercent: { type: "number", minimum: 0, maximum: 100, description: "Charge level now, in percent." },
           minSocPercent: { type: "number", minimum: 0, maximum: 99, description: "Reserve the battery should not go below, in percent." },
           chargePowerW: { type: "number", minimum: 0, maximum: 50000, description: "How fast the battery charges from the grid, in watts." },
+          idleW: { type: "number", minimum: 0, maximum: 500, description: "The inverter's own draw while it runs the home from the battery, in watts (a 6 kW hybrid uses about 30–60 W)." },
+          useMeasured: { type: "boolean", description: "true: plan with the load measured from a past outage; false: plan from the device list." },
         },
       },
       execute: (args) => App.page.setBattery(args),
@@ -85,7 +88,24 @@ class SiteActions {
       },
       execute: (args) => App.page.usePublishedSchedule(args.group, { includeMaybe: args.includeMaybe !== false }),
     });
-    actions.register(estimateAction());
+    actions.register({
+      name: "calibrate_from_outage",
+      description: "Learn the home's real average load from one outage that already happened: when the power went off and came back, and the battery charge at both moments. The measured load includes the inverter and every device, and the plan switches to it. Use only numbers the visitor gave. Returns the measured load, or ok false with a reason.",
+      effect: "write",
+      inputSchema: {
+        type: "object", additionalProperties: false, required: ["from", "to", "startPercent", "endPercent"],
+        properties: {
+          from: { type: "string", description: "When the power went off, HH:MM Kyiv time." },
+          to: { type: "string", description: "When the power came back, HH:MM. May be after midnight." },
+          startPercent: { type: "number", minimum: 0, maximum: 100, description: "Battery charge when the power went off." },
+          endPercent: { type: "number", minimum: 0, maximum: 100, description: "Battery charge when the power came back." },
+        },
+      },
+      execute: (args) => App.page.calibrateFromOutage(args),
+    });
+    actions.register(readPostAction());
+    // Same stateless estimate the bridge shares with other sites.
+    actions.register({ ...estimateAction(), name: "estimate_outage" });
   }
 }
 

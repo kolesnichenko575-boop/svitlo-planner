@@ -96,3 +96,25 @@ test("page loads the published schedule, and keeps working without it", async ()
   assert.equal(page.setOutages([{ day: 0, start: "10:00", end: "12:00" }]).ok, true);
   assert.equal(page.getState().outageSource, "manual");
 });
+
+test("a post with many groups gives only my group's times", async () => {
+  const { parseWindowsForGroup, groupsInText } = await import("../js/manual-entry.js");
+  const post = `⚡️ Графік відключень на 15.12 для Одеської області
+Черга 3.1: 08:00-11:30, 18:00-21:30
+Черга 3.2: 11:30-15:00, 21:30-24:00
+4.1 черга – з 00:00 до 04:00`;
+  assert.deepEqual(groupsInText(post), ["3.1", "3.2", "4.1"]);
+  const r = parseWindowsForGroup(post, "3.2");
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.windows, [{ start: "11:30", end: "15:00" }, { start: "21:30", end: "24:00" }]);
+  assert.deepEqual(parseWindowsForGroup(post, "4.1").windows, [{ start: "00:00", end: "04:00" }]);
+  assert.equal(parseWindowsForGroup(post, "").ok, false);
+  assert.match(parseWindowsForGroup(post, "5.2").reason, /not in this post/);
+  const multi = `3.2
+з 07:00 до 10:30
+з 14:00 до 17:30
+3.1
+з 10:30 до 14:00`;
+  assert.deepEqual(parseWindowsForGroup(multi, "3.2").windows, [{ start: "07:00", end: "10:30" }, { start: "14:00", end: "17:30" }]);
+  assert.deepEqual(parseWindowsForGroup("Світла не буде з 9 до 13", "3.2").windows, [{ start: "09:00", end: "13:00" }]);
+});

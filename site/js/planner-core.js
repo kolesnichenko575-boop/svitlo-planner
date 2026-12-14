@@ -27,6 +27,11 @@ export function validateBattery(b) {
     minSocPercent: Number(b?.minSocPercent ?? 10),
     chargePowerW: Number(b?.chargePowerW ?? 1000),
     efficiency: Number(b?.efficiency ?? 0.9),
+    // The inverter's own draw while it runs the home from the battery (a 6 kW hybrid uses 30–60 W).
+    idleW: Number(b?.idleW ?? 0),
+    // Average draw measured from a real outage (see calibrate); null when not measured.
+    measuredLoadW: b?.measuredLoadW == null || b?.measuredLoadW === "" ? null : Number(b.measuredLoadW),
+    useMeasured: Boolean(b?.useMeasured) && b?.measuredLoadW != null && b?.measuredLoadW !== "",
   };
   const bad = (field, reason) => ({ ok: false, field, reason });
   if (!(battery.capacityWh > 0 && battery.capacityWh <= 100000)) return bad("capacityWh", "Battery capacity must be between 1 and 100000 Wh.");
@@ -34,7 +39,26 @@ export function validateBattery(b) {
   if (!(battery.minSocPercent >= 0 && battery.minSocPercent < 100)) return bad("minSocPercent", "Reserve must be 0–99 %.");
   if (!(battery.chargePowerW >= 0 && battery.chargePowerW <= 50000)) return bad("chargePowerW", "Charging power must be 0–50000 W.");
   if (!(battery.efficiency > 0.5 && battery.efficiency <= 1)) return bad("efficiency", "Efficiency must be between 0.5 and 1.");
+  if (!(battery.idleW >= 0 && battery.idleW <= 500)) return bad("idleW", "Inverter self-use must be 0–500 W.");
+  if (battery.measuredLoadW !== null && !(battery.measuredLoadW > 0 && battery.measuredLoadW <= 20000)) return bad("measuredLoadW", "Measured load must be 1–20000 W.");
   return { ok: true, battery };
+}
+
+/**
+ * Learn the home's real average draw from one outage that already happened:
+ * the charge at the start and the end, and how long it lasted. The result includes
+ * the inverter's own use and every device, so it is often more honest than a device list.
+ * Returns {ok:false,...} or {ok:true, loadW, usedWh, hours}.
+ */
+export function calibrate({ capacityWh, startPercent, endPercent, hours, efficiency = 0.9 }) {
+  const cap = Number(capacityWh), a = Number(startPercent), b = Number(endPercent), h = Number(hours);
+  if (!(cap > 0)) return { ok: false, field: "capacityWh", reason: "Set the battery capacity first." };
+  if (!(a >= 0 && a <= 100 && b >= 0 && b <= 100)) return { ok: false, field: "startPercent", reason: "Charge levels must be 0–100 %." };
+  if (!(b < a)) return { ok: false, field: "endPercent", reason: "The charge at the end must be lower than at the start." };
+  if (!(h > 0 && h <= 48)) return { ok: false, field: "hours", reason: "The outage must last between a few minutes and 48 hours." };
+  const usedWh = cap * (a - b) / 100;
+  const loadW = Math.round(usedWh * efficiency / h);
+  return { ok: true, loadW, usedWh: Math.round(usedWh), hours: Math.round(h * 100) / 100 };
 }
 
 /** Check one device. Returns {ok:false,...} or {ok:true, device}. */
@@ -99,7 +123,8 @@ export function simulate({ battery, devices, outages, nowMin: rawNow, horizonMin
   let wh = usable * battery.socPercent / 100;
   const essential = devices.filter((d) => d.watts < HEAVY_WATTS);
   const heavy = devices.filter((d) => d.watts >= HEAVY_WATTS);
-  const loadW = essential.reduce((sum, d) => sum + averageWatts(d), 0);
+  const listLoadW = essential.reduce((sum, d) => sum + averageWatts(d), 0) + (battery.idleW || 0);
+  const loadW = battery.useMeasured ? battery.measuredLoadW : listLoadW;
   const end = nowMin + horizonMin;
   const isOut = (t) => outages.some((o) => t >= o.startMin && t < o.endMin);
   const timeline = [];
@@ -156,6 +181,7 @@ export function simulate({ battery, devices, outages, nowMin: rawNow, horizonMin
   }
   return {
     essentialLoadW: Math.round(loadW),
+    loadSource: battery.useMeasured ? "measured" : "devices",
     heavyDevices: heavy.map((d) => d.name),
     outages: outageReport,
     gridOnWindows: onWindows.map((w) => ({ from: toClock(w.startMin), to: toClock(w.endMin) })),

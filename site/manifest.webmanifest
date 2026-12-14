@@ -1,0 +1,12 @@
+{
+  "name": "Svitlo Planner",
+  "short_name": "Svitlo",
+  "description": "Plan your day around scheduled power outages: battery runtime and when to run heavy appliances. Works offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1724",
+  "theme_color": "#14335c",
+  "lang": "uk",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

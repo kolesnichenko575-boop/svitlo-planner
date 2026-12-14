@@ -53,3 +53,52 @@ export function rowsToWindows(rows) {
 
 /** For a phone time picker, which cannot show 24:00. */
 export function pickerTime(t) { return t === "24:00" ? "00:00" : t; }
+
+// A group label in a post: "Черга 3.2", "3.2 черга", "Група 3.2", "підчерга 3.2", "Group 3.2", "GPV3.2", or a bare "3.2:".
+const GROUP = /(?:черг[аиі]?|підчерг[аиі]?|груп[аиі]?|group|queue|gpv|очередь|подочередь)\s*№?\s*([1-6])[.,]([12])\b|\b([1-6])[.,]([12])\s*(?:черг|підчерг|груп|group|queue|очеред)|(?:^|\n)\s*[^\d\n]{0,6}([1-6])[.,]([12])\s*[:)–—-]/giu;
+
+function labelsIn(line) {
+  const found = [];
+  for (const m of line.matchAll(GROUP)) {
+    const a = m[1] ?? m[3] ?? m[5], b = m[2] ?? m[4] ?? m[6];
+    found.push(`${a}.${b}`);
+  }
+  // A line that is only a group number, as in posts that list "3.2" and then its times below.
+  const bare = /^[^\d\p{L}]{0,6}([1-6])[.,]([12])[^\d\p{L}]{0,3}$/u.exec(line.trim());
+  if (!found.length && bare) found.push(`${bare[1]}.${bare[2]}`);
+  return found;
+}
+
+/** Every outage group named in a pasted post, such as ["3.1", "3.2"]. */
+export function groupsInText(text) {
+  const set = new Set();
+  for (const line of String(text ?? "").split(/\r?\n/)) for (const g of labelsIn(line)) set.add(g);
+  return [...set].sort();
+}
+
+/**
+ * Read one group's outage windows from a post that may list many groups.
+ * A line that names a group starts that group's part; times on it and on the lines
+ * after it belong to that group until another group is named. A post that names no
+ * group at all is read whole. Returns {ok, windows, groups, group} or {ok:false, reason}.
+ */
+export function parseWindowsForGroup(text, group) {
+  const groups = groupsInText(text);
+  if (!groups.length) {
+    const windows = parseWindowsText(text);
+    return windows.length ? { ok: true, windows, groups, group: null } : { ok: false, field: "text", reason: "No times found. Write them like 08:00–11:30, 18:00–22:00.", groups };
+  }
+  const want = String(group ?? "").trim().replace(",", ".");
+  if (!want) return { ok: false, field: "group", reason: `The post lists several groups (${groups.join(", ")}). Say which one is yours.`, groups };
+  if (!groups.includes(want)) return { ok: false, field: "group", reason: `Group ${want} is not in this post. It lists: ${groups.join(", ")}.`, groups };
+  const mine = [];
+  let current = [];
+  for (const line of String(text).split(/\r?\n/)) {
+    const named = labelsIn(line);
+    if (named.length) current = named;
+    if (current.includes(want)) mine.push(line.replace(GROUP, " "));
+  }
+  const windows = parseWindowsText(mine.join("\n"));
+  if (!windows.length) return { ok: false, field: "text", reason: `Group ${want} is named, but no times were found for it.`, groups };
+  return { ok: true, windows, groups, group: want };
+}

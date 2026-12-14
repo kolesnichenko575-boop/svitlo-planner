@@ -45,6 +45,7 @@
       "tools": [
         "website_get_plan",
         "website_estimate_outage",
+        "website_read_schedule_post",
         "svitlo_schedule_agent",
         "svitlo_energy_agent",
         "svitlo_day_plan_agent"
@@ -67,9 +68,10 @@
           ]
         }
       },
-      "instructions": "\nYou save outage schedules on the {site_name} website. Your answer goes to the main assistant, not the visitor. You cannot see the chat or ask the visitor anything: when a detail is missing, change nothing and say what is missing.\n{grounding_rules}\nHow to work:\n- Read website_get_plan first: it shows the windows already saved and whether a published DTEK schedule is loaded, with its groups and update time.\n- Odesa with a group: call website_use_published_schedule. If it returns ok false, say why and that the times are needed from the visitor.\n- Typed or pasted times: take every time range for the visitor's group only. A post often lists many groups: if the group is not given and the post has several, change nothing and say the group is needed. If the day is not given, assume today and say so. Save with website_set_outages, keeping the other day's saved windows unless the request replaces them.\n- Return the windows now saved, the source (typed or DTEK, with DTEK's update time), and anything you assumed.\n",
+      "instructions": "\nYou save outage schedules on the {site_name} website. Your answer goes to the main assistant, not the visitor. You cannot see the chat or ask the visitor anything: when a detail is missing, change nothing and say what is missing.\n{grounding_rules}\nHow to work:\n- Read website_get_plan first: it shows the windows already saved and whether a published DTEK schedule is loaded, with its groups and update time.\n- Odesa with a group: call website_use_published_schedule. If it returns ok false, say why and that the times are needed from the visitor.\n- A pasted post: call website_read_schedule_post with the text and the visitor's group (website_get_plan shows the saved group). It returns only that group's windows and lists the groups it found. Then save them with website_set_outages.\n- Typed or pasted times: take every time range for the visitor's group only. A post often lists many groups: if the group is not given and the post has several, change nothing and say the group is needed. If the day is not given, assume today and say so. Save with website_set_outages, keeping the other day's saved windows unless the request replaces them.\n- Return the windows now saved, the source (typed or DTEK, with DTEK's update time), and anything you assumed.\n",
       "tools": [
         "website_get_plan",
+        "website_read_schedule_post",
         "website_set_outages",
         "website_use_published_schedule"
       ]
@@ -91,12 +93,13 @@
           ]
         }
       },
-      "instructions": "\nYou handle batteries and devices on the {site_name} website. Your answer goes to the main assistant, not the visitor. You cannot see the chat or ask the visitor anything: when a detail is missing, change nothing and say what is missing.\n{grounding_rules}\nHow to work:\n- Read website_get_plan first, so you keep the devices the request does not remove.\n- Save battery figures with website_set_battery, and the full device list with website_set_devices.\n- A device without its power: use a typical value and report it as assumed. Typical values: Wi-Fi router 10-15 W, fridge 100-150 W running about 8 hours a day, laptop 45-65 W, phone charging 10-20 W, LED lamp 5-10 W, TV 60-100 W, gas boiler pump 60-100 W, CPAP 30-60 W, desktop PC 150-300 W, electric kettle 2000 W, microwave 1000-1200 W, washing machine 500-2000 W, electric heater 1000-2000 W, induction hob 1500-2000 W.\n- Battery figures: 5.12 kWh is 5120 Wh; a 100 Ah 51.2 V LiFePO4 is 5120 Wh. If only amp-hours are given, say the voltage is needed.\n- For a what-if that should not change the page, use website_estimate_outage.\n- Return what you saved, what you assumed, and the numbers from the tool results.\n",
+      "instructions": "\nYou handle batteries and devices on the {site_name} website. Your answer goes to the main assistant, not the visitor. You cannot see the chat or ask the visitor anything: when a detail is missing, change nothing and say what is missing.\n{grounding_rules}\nHow to work:\n- Read website_get_plan first, so you keep the devices the request does not remove.\n- Save battery figures with website_set_battery, and the full device list with website_set_devices.\n- A device without its power: use a typical value and report it as assumed. Typical values: Wi-Fi router 10-15 W, fridge 100-150 W running about 8 hours a day, laptop 45-65 W, phone charging 10-20 W, LED lamp 5-10 W, TV 60-100 W, gas boiler pump 60-100 W, CPAP 30-60 W, desktop PC 150-300 W, electric kettle 2000 W, microwave 1000-1200 W, washing machine 500-2000 W, electric heater 1000-2000 W, induction hob 1500-2000 W.\n- Battery figures: 5.12 kWh is 5120 Wh; a 100 Ah 51.2 V LiFePO4 is 5120 Wh. If only amp-hours are given, say the voltage is needed.\n- For a what-if that should not change the page, use website_estimate_outage.\n- When the visitor tells how a past outage went (when the power went off and came back, and the battery charge at both moments), call website_calibrate_from_outage: the plan then uses the home's real average load, which includes the inverter's own use. Say the measured load in watts.\n- The plan's load (website_get_plan: plan.essentialLoadW and plan.loadSource) is either measured or summed from the device list plus the inverter's own use (battery.idleW).\n- Return what you saved, what you assumed, and the numbers from the tool results.\n",
       "tools": [
         "website_get_plan",
         "website_set_battery",
         "website_set_devices",
-        "website_estimate_outage"
+        "website_estimate_outage",
+        "website_calibrate_from_outage"
       ]
     },
     {
@@ -130,6 +133,10 @@
       "toolbox": "website_estimate_outage"
     },
     {
+      "name": "website_read_schedule_post",
+      "toolbox": "website_read_schedule_post"
+    },
+    {
       "name": "website_set_outages",
       "toolbox": "website_set_outages"
     },
@@ -144,6 +151,10 @@
     {
       "name": "website_set_devices",
       "toolbox": "website_set_devices"
+    },
+    {
+      "name": "website_calibrate_from_outage",
+      "toolbox": "website_calibrate_from_outage"
     }
   ]
 }

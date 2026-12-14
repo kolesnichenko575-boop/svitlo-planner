@@ -1,10 +1,12 @@
 // Page object for Svitlo Planner. The page's own forms and the agent's site actions
 // both call these methods, so they share one set of rules and one state.
-import { validateBattery, validateDevice, validateOutages, simulate } from "./planner-core.js";
+import { validateBattery, validateDevice, validateOutages, simulate, calibrate, toMinutes, toClock } from "./planner-core.js";
+import { t, initLang, setLang, lang, applyStatic } from "./i18n.js";
 import { SCHEDULE_URL, validateSchedules, groupsIn, windowsForGroup } from "./schedules.js";
-import { parseWindowsText, rowsToWindows, pickerTime } from "./manual-entry.js";
+import { parseWindowsForGroup, rowsToWindows, pickerTime } from "./manual-entry.js";
 
 const TZ = "Europe/Kyiv";
+const STORE = "svitlo.state.v1";
 
 /** Today's date and the minutes since midnight in Kyiv, read from the clock each time. */
 function kyivNow(date = new Date()) {
@@ -17,23 +19,57 @@ function kyivNow(date = new Date()) {
 export class App {
   static page = null;
 
-  constructor() {
+  constructor({ storage = null } = {}) {
     this.version = 0;
-    this.battery = validateBattery({ capacityWh: 5120, socPercent: 80, minSocPercent: 10, chargePowerW: 1500 }).battery;
+    this.storage = storage;
+    // Defaults: the author's own home in Odesa (Felicity Solar 5.12 kWh LiFePO4, 6 kW hybrid inverter, DTEK group 3.2).
+    // His usual day: about 4 hours without power and 2.5–3 kWh taken from the battery (owner's figures),
+    // so the example starts from that measured load instead of a guessed device list.
+    const owner = calibrate({ capacityWh: 5120, startPercent: 100, endPercent: 46, hours: 4, efficiency: 0.9 });
+    this.battery = validateBattery({ capacityWh: 5120, socPercent: 100, minSocPercent: 20, chargePowerW: 1600, idleW: 50, measuredLoadW: owner.loadW, useMeasured: true }).battery;
+    this.lastCalibration = { from: "18:00", to: "22:00", startPercent: 100, endPercent: 46, ...owner, source: "owner" };
     this.devices = [
       { name: "Wi-Fi router", watts: 15, hoursPerDay: 24 },
       { name: "Fridge", watts: 150, hoursPerDay: 8 },
       { name: "Laptop", watts: 60, hoursPerDay: 6 },
-      { name: "Lights", watts: 40, hoursPerDay: 5 },
+      { name: "LED lights", watts: 40, hoursPerDay: 5 },
+      { name: "Phone chargers", watts: 20, hoursPerDay: 4 },
+      { name: "Gas boiler pump", watts: 80, hoursPerDay: 12 },
       { name: "Electric kettle", watts: 2000, hoursPerDay: 0.3 },
+      { name: "Washing machine", watts: 2000, hoursPerDay: 1 },
     ];
-    this.windows = [{ day: 0, start: "08:00", end: "12:00" }, { day: 0, start: "18:00", end: "22:00" }, { day: 1, start: "04:00", end: "08:00" }];
-    this.group = "";
+    this.windows = [{ day: 0, start: "18:00", end: "22:00" }, { day: 1, start: "08:00", end: "12:00" }];
+    this.group = "3.2";
     this.outageSource = "manual"; // "manual" or "published"
     this.schedules = null;
     this.published = { status: "not_loaded", reason: "" };
     this.editorVersion = -1;
+    this.restore();
   }
+
+  /** Read what the visitor saved on this device. Anything broken is ignored. */
+  restore() {
+    let raw = null;
+    try { raw = this.storage?.getItem(STORE); } catch { return; }
+    if (!raw) return;
+    try {
+      const d = JSON.parse(raw);
+      const b = validateBattery(d.battery ?? {}); if (b.ok) this.battery = b.battery;
+      if (Array.isArray(d.devices) && d.devices.every((x) => validateDevice(x).ok)) this.devices = d.devices.map((x) => validateDevice(x).device);
+      if (Array.isArray(d.windows) && validateOutages(d.windows).ok) this.windows = d.windows;
+      if (typeof d.group === "string") this.group = d.group.slice(0, 10);
+      if (d.lastCalibration) this.lastCalibration = d.lastCalibration;
+    } catch { /* keep defaults */ }
+  }
+
+  /** Save on this device, so the plan opens with no internet. Nothing leaves the browser. */
+  persist() {
+    try {
+      this.storage?.setItem(STORE, JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, lastCalibration: this.lastCalibration, savedAt: new Date().toISOString() }));
+    } catch { /* storage full or off */ }
+  }
+
+  changed() { this.version++; this.persist(); this.render(); }
 
   /**
    * Read the published Odesa schedule (data/odesa-schedules.json, same origin).
@@ -82,6 +118,7 @@ export class App {
       version: this.version,
       today: { date: now.isoDate, weekday: now.weekday, timeKyiv: now.clock },
       battery: { ...this.battery },
+      lastCalibration: this.lastCalibration,
       devices: this.devices.map((d) => ({ ...d })),
       outageGroup: this.group,
       outageSource: this.outageSource,
@@ -95,7 +132,7 @@ export class App {
   setBattery(input) {
     const r = validateBattery({ ...this.battery, ...input });
     if (!r.ok) return r;
-    this.battery = r.battery; this.version++; this.render();
+    this.battery = r.battery; this.changed();
     return { ok: true, battery: { ...this.battery }, version: this.version };
   }
 
@@ -104,7 +141,7 @@ export class App {
     if (!Array.isArray(list) || list.length > 30) return { ok: false, field: "devices", reason: "Give a list of at most 30 devices." };
     const out = [];
     for (const d of list) { const r = validateDevice(d); if (!r.ok) return r; out.push(r.device); }
-    this.devices = out; this.version++; this.render();
+    this.devices = out; this.changed();
     return { ok: true, devices: out, version: this.version };
   }
 
@@ -115,8 +152,24 @@ export class App {
     this.windows = windows.map((w) => ({ day: Number(w.day ?? 0), start: w.start, end: w.end }));
     this.group = String(group ?? "").slice(0, 10);
     this.outageSource = source === "published" ? "published" : "manual";
-    this.version++; this.render();
+    this.changed();
     return { ok: true, outageWindows: this.windows, version: this.version };
+  }
+
+  /**
+   * Learn the real average load from one past outage: times and the charge before and after.
+   * With use true (the default) the plan switches to that measured load.
+   */
+  calibrateFromOutage({ from, to, startPercent, endPercent, use = true }) {
+    const a = toMinutes(from), b = toMinutes(to);
+    if (a === null || b === null || a === b) return { ok: false, field: "from", reason: "Give the times like 18:00 and 22:00." };
+    const hours = ((b - a + 1440) % 1440) / 60;
+    const r = calibrate({ capacityWh: this.battery.capacityWh, startPercent, endPercent, hours, efficiency: this.battery.efficiency });
+    if (!r.ok) return r;
+    this.lastCalibration = { from: toClock(a), to: toClock(b), startPercent: Number(startPercent), endPercent: Number(endPercent), ...r, source: "visitor" };
+    this.battery = validateBattery({ ...this.battery, measuredLoadW: r.loadW, useMeasured: use !== false }).battery;
+    this.changed();
+    return { ok: true, measuredLoadW: r.loadW, usedWh: r.usedWh, hours: r.hours, useMeasured: this.battery.useMeasured, version: this.version };
   }
 
   /** The plan from now until the same time tomorrow. */
@@ -131,21 +184,31 @@ export class App {
     if (typeof document === "undefined") return;
     const s = this.getState();
     const $ = (id) => document.getElementById(id);
-    $("now").textContent = `${s.today.weekday} ${s.today.date}, ${s.today.timeKyiv} Kyiv time`;
-    $("battery-capacity").value = s.battery.capacityWh;
-    $("battery-soc").value = s.battery.socPercent;
-    $("battery-charge").value = s.battery.chargePowerW;
-    $("device-list").innerHTML = s.devices.map((d) => `<li>${escapeHtml(d.name)} — ${d.watts} W, ${d.hoursPerDay} h/day</li>`).join("");
+    $("now").textContent = `${s.today.weekday} ${s.today.date}, ${s.today.timeKyiv} ${t("kyivTime")}`;
+    const fill = (id, v) => { const el = $(id); if (el && document.activeElement !== el) el.value = v; };
+    fill("battery-capacity", s.battery.capacityWh);
+    fill("battery-soc", s.battery.socPercent);
+    fill("battery-reserve", s.battery.minSocPercent);
+    fill("battery-charge", s.battery.chargePowerW);
+    fill("battery-idle", s.battery.idleW);
+    fill("paste-group", s.outageGroup || "");
     this.renderOutages(s);
+    this.renderDevices(s);
     const p = s.plan;
-    $("plan-summary").innerHTML = p.outages.map((o) => `<li class="${o.lasts ? "ok" : "warn"}">${o.day} ${o.from}–${o.to}: ${o.lasts ? `lasts, ${o.chargeAtEndPercent} % left` : `runs out at ${o.runsOutAt}`}</li>`).join("") || "<li>No outages ahead in the next 24 hours.</li>";
-    $("plan-advice").innerHTML = p.advice.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
+    const dw = (o) => ({ ...o, dayWord: t(o.day) });
+    $("plan-summary").innerHTML = p.outages.map((o) => `<li class="${o.lasts ? "ok" : "warn"}">${t(o.day)} ${o.from}–${o.to}: ${o.lasts ? t("lastsLeft", o.chargeAtEndPercent) : t("runsOutAt", o.runsOutAt)}</li>`).join("") || `<li>${t("noOutagesAhead")}</li>`;
+    if ($("plan-load")) $("plan-load").textContent = t("loadLine", p.essentialLoadW, p.loadSource);
+    const advice = [];
+    for (const o of p.outages) if (!o.lasts) advice.push(t("adviceReserve", dw(o), s.battery.minSocPercent));
+    const longOn = p.gridOnWindows.filter((w) => windowMinutes(w) >= 60).slice(0, 2).map((w) => `${w.from}–${w.to}`);
+    for (const d of s.devices.filter((x) => x.watts >= 1000)) advice.push(longOn.length ? t("adviceHeavy", d.name, d.watts, longOn.join(t("or"))) : t("adviceHeavyNone", d.name, d.watts));
+    $("plan-advice").innerHTML = advice.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
     $("plan-chart").innerHTML = p.timeline.map((x) => `<div class="bar ${x.gridOn ? "on" : "off"}" style="height:${Math.max(2, x.soc)}%" title="${x.t}: ${x.soc} %"></div>`).join("");
     if ($("axis-start") && p.timeline.length) {
       const tl = p.timeline;
-      $("axis-start").textContent = `now ${tl[0].t}`;
+      $("axis-start").textContent = `${t("now")} ${tl[0].t}`;
       $("axis-mid").textContent = tl[Math.floor(tl.length / 2)].t;
-      $("axis-end").textContent = `${tl[tl.length - 1].t} tomorrow`;
+      $("axis-end").textContent = `${tl[tl.length - 1].t} ${t("tomorrowWord")}`;
     }
     if ($("verdict-line")) {
       const v = verdict(s.battery, p);
@@ -153,7 +216,31 @@ export class App {
       $("verdict-line").textContent = v.line;
       $("verdict-detail").textContent = v.detail;
     }
+    if ($("cal-result")) {
+      const c = s.lastCalibration;
+      $("cal-result").textContent = s.battery.useMeasured ? (c?.source === "owner" ? t("calOwner", c.loadW) : c ? t("calResult", c.loadW, c.usedWh, c.hours) : t("calUsing", s.battery.measuredLoadW)) : "";
+    }
   }
+}
+
+function windowMinutes(w) {
+  const a = toMinutes(w.from), b = toMinutes(w.to);
+  return a === null || b === null ? 0 : ((b - a + 1440) % 1440 || 1440);
+}
+
+App.prototype.renderDevices = function renderDevices(s) {
+  const list = document.getElementById("device-rows");
+  if (!list || this.deviceVersion === s.version) return;
+  this.deviceVersion = s.version;
+  list.innerHTML = s.devices.map((d) => deviceRowHtml(d)).join("");
+};
+
+function deviceRowHtml(d = { name: "", watts: "", hoursPerDay: "" }) {
+  return `<li class="device-row">
+<input type="text" maxlength="40" aria-label="${t("devName")}" placeholder="${t("devName")}" data-f="name" value="${escapeHtml(d.name)}">
+<label><input type="number" min="1" max="10000" inputmode="numeric" data-f="watts" value="${d.watts}"> ${t("devWatts")}</label>
+<label><input type="number" min="0.1" max="24" step="0.1" inputmode="decimal" data-f="hoursPerDay" value="${d.hoursPerDay}"> ${t("devHours")}</label>
+<button type="button" class="remove" aria-label="${t("removeDevice")}">✕</button></li>`;
 }
 
 App.prototype.renderOutages = function renderOutages(s) {
@@ -165,11 +252,11 @@ App.prototype.renderOutages = function renderOutages(s) {
     if (pub.available) {
       const sel = $("group-select");
       const want = s.outageGroup || sel.value;
-      sel.innerHTML = `<option value="">Choose your group</option>` + pub.groups.map((g) => `<option${g === want ? " selected" : ""}>${g}</option>`).join("");
-      $("published-note").textContent = `${pub.sample ? "Example data, not a real schedule. " : ""}DTEK update: ${pub.updatedByProvider || "time not given"}.`;
+      sel.innerHTML = `<option value="">${t("chooseGroup")}</option>` + pub.groups.map((g) => `<option${g === want ? " selected" : ""}>${g}</option>`).join("");
+      $("published-note").textContent = `${pub.sample ? t("sampleNote") : ""}${t("dtekUpdate", pub.updatedByProvider)}`;
     }
   }
-  $("outage-source").textContent = s.outageSource === "published" ? `From the published schedule, group ${s.outageGroup}. You can still edit the times below.` : "Entered by hand.";
+  $("outage-source").textContent = s.outageSource === "published" ? t("fromPublished", s.outageGroup) : t("byHand");
   // Rebuild the editor only when the change came from elsewhere, so typing is never interrupted.
   if (this.editorVersion === s.version) return;
   this.editorVersion = s.version;
@@ -181,39 +268,59 @@ App.prototype.renderOutages = function renderOutages(s) {
  * Pure, so tests can check it.
  */
 export function verdict(battery, plan) {
-  const outs = plan.outages;
-  const charge = `Battery now ${battery.socPercent} %.`;
-  if (!outs.length) return { tone: "idle", line: "No outages in the next 24 hours.", detail: `${charge} Add outage times below if your power company announced any.` };
-  const first = outs[0];
-  const next = `Next outage ${first.day} ${first.from}–${first.to}.`;
+  const outs = plan.outages.map((o) => ({ ...o, dayWord: t(o.day) }));
+  const charge = t("vCharge", battery.socPercent);
+  if (!outs.length) return { tone: "idle", line: t("vNone"), detail: t("vNoneDetail", charge) };
+  const next = t("vNext", outs[0]);
   const short = outs.find((o) => !o.lasts);
-  if (short) return { tone: "bad", line: `Battery runs out ${short.day} at ${short.runsOutAt}.`, detail: `${next} Keep the essential load under ${short.maxSteadyLoadW} W to last until ${short.to}.` };
+  if (short) return { tone: "bad", line: t("vBad", short), detail: t("vBadDetail", next, short) };
   const low = Math.min(...outs.map((o) => o.chargeAtEndPercent ?? 100));
-  return { tone: "good", line: `Battery lasts through ${outs.length === 1 ? "the outage" : `all ${outs.length} outages`}.`, detail: `${next} Lowest charge ${low} %. ${charge}` };
+  return { tone: "good", line: t("vGood", outs.length), detail: t("vGoodDetail", next, low, charge) };
 }
 
 function rowHtml(w = { day: 0, start: "", end: "" }) {
   return `<li class="outage-row">
-<select aria-label="Day" data-f="day"><option value="0"${w.day ? "" : " selected"}>Today</option><option value="1"${w.day ? " selected" : ""}>Tomorrow</option></select>
-<input type="time" step="1800" aria-label="Power off at" data-f="start" value="${pickerTime(w.start)}">
+<select aria-label="${t("dayAria")}" data-f="day"><option value="0"${w.day ? "" : " selected"}>${t("Today")}</option><option value="1"${w.day ? " selected" : ""}>${t("Tomorrow")}</option></select>
+<input type="time" step="1800" aria-label="${t("offAria")}" data-f="start" value="${pickerTime(w.start)}">
 <span aria-hidden="true">–</span>
-<input type="time" step="1800" aria-label="Power back at" data-f="end" value="${pickerTime(w.end)}">
-<button type="button" class="remove" aria-label="Remove this outage">✕</button></li>`;
+<input type="time" step="1800" aria-label="${t("onAria")}" data-f="end" value="${pickerTime(w.end)}">
+<button type="button" class="remove" aria-label="${t("removeAria")}">✕</button></li>`;
 }
 
 function readRows() {
   return [...document.querySelectorAll("#outage-rows .outage-row")].map((li) => Object.fromEntries([...li.querySelectorAll("[data-f]")].map((el) => [el.dataset.f, el.value])));
 }
 
-function escapeHtml(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function escapeHtml(x) { return String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
-App.page = new App();
+let pageStorage = null;
+try { pageStorage = typeof document !== "undefined" ? globalThis.localStorage : null; } catch { pageStorage = null; }
+App.page = new App({ storage: pageStorage });
 
 if (typeof document !== "undefined") {
+  initLang();
+  applyStatic();
+  const langBtn = document.getElementById("lang-toggle");
+  const showLangBtn = () => { if (langBtn) langBtn.textContent = t("langButton"); };
+  showLangBtn();
+  langBtn?.addEventListener("click", () => {
+    setLang(lang() === "uk" ? "en" : "uk");
+    applyStatic(); showLangBtn();
+    App.page.editorVersion = -1; App.page.deviceVersion = -1;
+    App.page.render(); showOffline();
+  });
+  const offline = document.getElementById("offline-status");
+  const showOffline = () => { if (offline) offline.textContent = navigator.onLine === false ? t("offlineNow") : (navigator.serviceWorker?.controller ? t("offlineReady") : ""); };
+  window.addEventListener("online", showOffline); window.addEventListener("offline", showOffline);
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready).then(showOffline).catch(() => {});
+    navigator.serviceWorker.addEventListener?.("controllerchange", showOffline);
+  }
+  showOffline();
   const form = document.getElementById("battery-form");
   form?.addEventListener("submit", (e) => {
     e.preventDefault();
-    const r = App.page.setBattery({ capacityWh: form.capacityWh.value, socPercent: form.socPercent.value, chargePowerW: form.chargePowerW.value });
+    const r = App.page.setBattery({ capacityWh: form.capacityWh.value, socPercent: form.socPercent.value, minSocPercent: form.minSocPercent.value, chargePowerW: form.chargePowerW.value, idleW: form.idleW.value });
     document.getElementById("battery-error").textContent = r.ok ? "" : r.reason;
   });
   const rows = document.getElementById("outage-rows");
@@ -238,16 +345,38 @@ if (typeof document !== "undefined") {
   document.getElementById("paste-apply")?.addEventListener("click", () => {
     const text = document.getElementById("paste-text").value;
     const day = Number(document.getElementById("paste-day").value);
-    const found = parseWindowsText(text);
-    if (!found.length) { err.textContent = "No times found. Write them like 08:00–11:30, 18:00–22:00."; return; }
+    const groupBox = document.getElementById("paste-group");
+    const r = parseWindowsForGroup(text, groupBox?.value || App.page.group);
+    if (!r.ok) { err.textContent = r.field === "text" ? t("pasteNone") : r.reason; return; }
+    const found = r.windows;
     const keep = App.page.windows.filter((w) => w.day !== day);
-    const set = App.page.setOutages([...keep, ...found.map((w) => ({ ...w, day }))], App.page.group);
-    err.textContent = set.ok ? `Set ${found.length} outage${found.length > 1 ? "s" : ""} for ${day ? "tomorrow" : "today"}. Check them below.` : set.reason;
+    const set = App.page.setOutages([...keep, ...found.map((w) => ({ ...w, day }))], r.group || App.page.group);
+    err.textContent = set.ok ? t("pasteSet", found.length, day) + (r.groups.length > 1 ? t("pasteGroups", r.groups) : "") : set.reason;
   });
   document.getElementById("group-use")?.addEventListener("click", () => {
     const group = document.getElementById("group-select").value;
     const r = App.page.usePublishedSchedule(group);
     err.textContent = r.ok ? "" : r.reason;
+  });
+  const cal = document.getElementById("cal-form");
+  cal?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const r = App.page.calibrateFromOutage({ from: cal.from.value, to: cal.to.value, startPercent: cal.startPercent.value, endPercent: cal.endPercent.value });
+    if (!r.ok) document.getElementById("cal-result").textContent = r.reason;
+  });
+  document.getElementById("cal-off")?.addEventListener("click", () => App.page.setBattery({ useMeasured: false }));
+  const devRows = document.getElementById("device-rows");
+  const devErr = document.getElementById("device-error");
+  document.getElementById("add-device")?.addEventListener("click", () => {
+    devRows.insertAdjacentHTML("beforeend", deviceRowHtml());
+    devRows.lastElementChild.querySelector('[data-f="name"]').focus();
+  });
+  devRows?.addEventListener("click", (e) => { if (e.target.closest(".remove")) e.target.closest(".device-row").remove(); });
+  document.getElementById("save-devices")?.addEventListener("click", () => {
+    const list = [...devRows.querySelectorAll(".device-row")].map((li) => Object.fromEntries([...li.querySelectorAll("[data-f]")].map((el) => [el.dataset.f, el.value])))
+      .filter((d) => d.name.trim() || d.watts);
+    const r = App.page.setDevices(list);
+    devErr.textContent = r.ok ? t("devicesSaved") : r.reason;
   });
   App.page.render();
   App.page.loadSchedules();
