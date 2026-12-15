@@ -120,7 +120,7 @@ const EN = {
   askStatus: "The assistant loads only when you open it, to save mobile data (about 2 MB). The page above works without it.",
   askOpen: "Open the assistant",
   peersHeading: "Other sites can ask Svitlo Planner",
-  peersText: "Any agentic website can call Svitlo Planner's runtime estimate and its schedule-post reader through its action bridge, with no visitor data shared. Example: the Power Corner demo shop asks it how long a power station would last.",
+  peersText: "Any agentic website can call Svitlo Planner's runtime estimate and its schedule-post reader through its action bridge, with no visitor data shared. Examples: the Power Corner demo shop asks it how long a power station would last, and Off-Grid Planner (offgrid.mddatatools.com, for vans, boats and cabins) asks it about a single night on one battery.",
 };
 
 const UK = {
@@ -242,7 +242,7 @@ const UK = {
   askStatus: "Помічник завантажується лише коли ви його відкриєте, щоб берегти мобільний трафік (близько 2 МБ). Сторінка вище працює без нього.",
   askOpen: "Відкрити помічника",
   peersHeading: "Інші сайти можуть питати Svitlo Planner",
-  peersText: "Будь-який агентний сайт може викликати розрахунок часу роботи і читання постів із графіками через міст дій, без даних відвідувача. Приклад: демо-магазин Power Corner питає, на скільки вистачить зарядної станції.",
+  peersText: "Будь-який агентний сайт може викликати розрахунок часу роботи і читання постів із графіками через міст дій, без даних відвідувача. Приклади: демо-магазин Power Corner питає, на скільки вистачить зарядної станції, а Off-Grid Planner (offgrid.mddatatools.com, для кемперів, човнів і дач) питає про одну ніч на одній батареї.",
 };
 
 export const DICTS = { en: EN, uk: UK };
