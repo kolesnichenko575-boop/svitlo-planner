@@ -313,6 +313,7 @@ App.prototype.renderOutages = function renderOutages(s) {
     : s.outageSource === "assistant" ? t("srcAssistant", this.outageSetAt)
     : t("byHand");
   $("outage-source").textContent = src;
+  const cs = $("chart-source"); if (cs) cs.textContent = `${t("chartSourcePrefix")} ${src}`;
   // Rebuild the editor only when the change came from elsewhere, so typing is never interrupted.
   if (this.editorVersion === s.version) return;
   this.editorVersion = s.version;

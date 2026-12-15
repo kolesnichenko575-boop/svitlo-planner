@@ -26,3 +26,4 @@ button:disabled{opacity:.6;cursor:wait}
 .lasts label{display:flex;flex-direction:column;font-size:.95rem}.lasts input{font:inherit;width:8rem;min-height:44px;padding:.3rem .5rem;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
 .hint{color:var(--muted);font-size:.9rem}.good{color:#1f7a3a}.bad{color:#b3261e}
 @media (prefers-color-scheme:dark){.good{color:#6fd08f}.bad{color:#ff8a80}}
+.secondary{background:transparent;color:var(--brand);border:2px solid var(--brand);margin-left:.4rem}

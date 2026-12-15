@@ -339,4 +339,17 @@ if (typeof window !== "undefined") {
   } else {
     await AssistantMount.start();
   }
+  // Keyless demo: the real runtime with scripted words (js/demo.js).
+  const demo = document.querySelector("#assistant-demo");
+  demo?.addEventListener("click", async () => {
+    demo.disabled = true;
+    const engine = AssistantMount.engine || await AssistantMount.start();
+    if (open && engine) open.hidden = true;
+    if (engine) {
+      const { runDemo } = await import("./js/demo-script.js");
+      runDemo(engine);
+      demo.hidden = true;
+    }
+    demo.disabled = false;
+  });
 }
