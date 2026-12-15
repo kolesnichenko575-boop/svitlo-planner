@@ -2,7 +2,7 @@
 // to its energy agent, which changes the page through a real site action (the Undo bar
 // appears), then the main agent reads the plan again and answers with the page's own
 // numbers. Only the agents' words are scripted.
-import { runDemo as run } from "./demo.js";
+import { runDemo as run } from "./demo.js?v=3";
 import { App, verdict } from "./app.js";
 import { lang, t } from "./i18n.js";
 

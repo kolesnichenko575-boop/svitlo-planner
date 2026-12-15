@@ -1,6 +1,6 @@
 // Power Corner's keyless demo: read the catalog, ask Svitlo Planner (after the consent
 // card) how long the Power Corner 1000 runs a router and a fridge, then answer.
-import { runDemo as run, SVITLO_PEER, DEMO_NOTE } from "./demo.js";
+import { runDemo as run, SVITLO_PEER, DEMO_NOTE } from "./demo.js?v=3";
 
 export const QUESTION = "Will the Power Corner 1000 keep a router and a fridge (about 130 W) going through a 4-hour outage?";
 
