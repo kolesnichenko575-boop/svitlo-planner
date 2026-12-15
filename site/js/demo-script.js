@@ -9,8 +9,8 @@ import { lang, t } from "./i18n.js";
 const uk = () => lang() === "uk";
 export const question = () => uk() ? "Батарея зараз 80 %. Чи вистачить її на сьогоднішні відключення?" : "My battery is at 80 % now. Will it last today's outages?";
 const note = () => uk()
-  ? "_Демо: мої слова тут заздалегідь написані, щоб побачити роботу без ключа ШІ. Виклики агентів, зміна на сторінці (її можна скасувати) і всі цифри справжні, їх рахує код сторінки. Додайте свій ключ у налаштуваннях моделі для вільної розмови._"
-  : "_Demo mode: my words here are a fixed script, so you can see the flow without an AI key. The agent hand-off, the change on the page (you can undo it) and every number are real, worked out by the page's code. Add your own key in AI model settings for a free conversation._";
+  ? "Демо: мої слова тут заздалегідь написані, щоб побачити роботу без ключа ШІ. Виклики агентів, зміна на сторінці (її можна скасувати) і всі цифри справжні, їх рахує код сторінки. Додайте свій ключ у налаштуваннях моделі для вільної розмови."
+  : "Demo mode: my words here are a fixed script, so you can see the flow without an AI key. The agent hand-off, the change on the page (you can undo it) and every number are real, worked out by the page's code. Add your own key in AI model settings for a free conversation.";
 
 const FRONT = {
   when: (tools) => tools.includes("svitlo_energy_agent") && !tools.includes("website_set_battery"),
