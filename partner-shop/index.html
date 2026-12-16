@@ -30,6 +30,8 @@
 <li>It can't sell anything. This is a demo with made-up products and prices.</li>
 <li>It doesn't know your outage times. You tell it, or Svitlo Planner works them out with you.</li>
 <li>It asks Svitlo Planner only after you agree on a card, and sends only your question.</li>
+<li>For safety it can ask <a href="https://webinstudio-plugins.github.io/recalldesk/" rel="noopener">RecallDesk</a>, a site by another team, to search the official US CPSC recall list. Only the product type goes there, after its own card.</li>
+<li>Partner answers are checked by code before you rely on them: Svitlo Planner's runtime is worked out again here with its published formula, and you see ✓, ◐ or ✗ under the answer.</li>
 <li>Runtimes are estimates, not a guarantee.</li>
 </ul>
 <p class="hint">Living in a van, on a boat or in a cabin? <a href="https://offgrid.mddatatools.com/">Off-Grid Planner</a> works out how many days your battery lasts with solar, and can ask this shop which stations to add.</p></section>
@@ -40,7 +42,7 @@
   <p id="assistant-status" role="status">The assistant loads only when you open it, to save mobile data (about 2 MB). The catalog works without it.</p>
   <button type="button" id="assistant-open">Open the assistant</button>
   <button type="button" id="assistant-demo" class="secondary">Watch a demo (no AI key needed)</button>
-  <p class="hint">The demo asks one fixed question. The catalog read, the consent card and the call to Svitlo Planner are real; only the assistant's words are scripted.</p>
+  <p class="hint">The demo asks one fixed question. The catalog read, the consent cards, the call to Svitlo Planner and the official recall lookup through RecallDesk are real; only the assistant's words are scripted.</p>
   <div id="agent-app">
     <div data-ns-slot="header"></div>
     <div class="assistant-panels">

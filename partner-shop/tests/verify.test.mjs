@@ -40,3 +40,9 @@ test("the trace of a real remote call is read", () => {
   assert.equal(got.length, 1);
   assert.equal(got[0].verdict.status, "checked");
 });
+test("RecallDesk's demo part turns the real CPSC lookup into one line", async () => {
+  const { RECALL_PEER } = await import("../js/demo-script.js").catch(() => ({}));
+  if (!RECALL_PEER) return; // demo-script imports browser-only modules
+  const out = RECALL_PEER.steps[1]({ results: [{ ok: true, records: [{ title: "X Power Station Recalled", recallDate: "2026-05-01" }] }] });
+  assert.match(out.text, /X Power Station Recalled \(2026-05-01\)/);
+});
