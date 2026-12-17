@@ -71,7 +71,7 @@ export class AssistantMount {
         AssistantMount.greet();
       }
       AssistantMount.watchForModelErrors();
-      if (needsKey) {
+      if (needsKey && !AssistantMount.demoStarting) {
         document.querySelector("#ns-msgs")?.append(AssistantMount.noAiAnswer("noAiKeyTitle"));
       }
       return booted.engine;
@@ -358,12 +358,20 @@ if (typeof window !== "undefined") {
   }
   // Keyless demo: the real runtime with scripted words (js/demo.js).
   const demo = document.querySelector("#assistant-demo");
+  // The same demo from the top of the page, next to the verdict: scroll to the assistant and start it.
+  const demoTop = document.querySelector("#demo-top");
+  demoTop?.addEventListener("click", () => {
+    demoTop.hidden = true;
+    document.querySelector("#assistant")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (demo && !demo.hidden && !demo.disabled) demo.click();
+  });
   demo?.addEventListener("click", async () => {
     demo.disabled = true;
+    AssistantMount.demoStarting = true; // the demo answers itself; no "no key" answer first
     const engine = AssistantMount.engine || await AssistantMount.start();
     if (open && engine) open.hidden = true;
     if (engine) {
-      const { runDemo } = await import("./js/demo-script.js?v=3");
+      const { runDemo } = await import("./js/demo-script.js?v=4");
       runDemo(engine);
       demo.hidden = true;
     }

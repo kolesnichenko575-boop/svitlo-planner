@@ -344,7 +344,7 @@ if (typeof window !== "undefined") {
     const engine = AssistantMount.engine || await AssistantMount.start();
     if (open && engine) open.hidden = true;
     if (engine) {
-      const { runDemo } = await import("./js/demo-script.js?v=4");
+      const { runDemo } = await import("./js/demo-script.js?v=5");
       runDemo(engine);
       demo.hidden = true;
     }

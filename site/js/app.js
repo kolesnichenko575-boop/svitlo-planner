@@ -210,8 +210,9 @@ export class App {
   plan() {
     const { outages } = validateOutages(this.windows);
     const p = simulate({ battery: this.battery, devices: this.devices, outages, nowMin: kyivNow().nowMin, horizonMin: 1440 });
-    // The timeline is for the chart; the agent gets an hourly summary.
-    return { ...p, timeline: p.timeline.filter((_, i) => i % 4 === 0) };
+    // The chart and the agent get an hourly summary, plus the last quarter of each
+    // outage, so the lowest charge in the text is also the lowest bar on the chart.
+    return { ...p, timeline: p.timeline.filter((x, i, tl) => i % 4 === 0 || (!x.gridOn && (tl[i + 1]?.gridOn ?? true))) };
   }
 
   render() {
@@ -234,8 +235,8 @@ export class App {
     this.renderDevices(s);
     const p = s.plan;
     const dw = (o) => ({ ...o, dayWord: t(o.day) });
-    $("plan-summary").innerHTML = p.outages.map((o) => `<li class="${o.lasts ? "ok" : "warn"}">${t(o.day)} ${o.from}–${o.to}: ${o.lasts ? t("lastsLeft", o.chargeAtEndPercent) : t("runsOutAt", o.runsOutAt)}</li>`).join("") || `<li>${t("noOutagesAhead")}</li>`;
-    if ($("plan-load")) $("plan-load").textContent = t("loadLine", p.essentialLoadW, p.loadSource);
+    $("plan-summary").innerHTML = p.outages.map((o) => `<li class="${o.lasts ? "ok" : "warn"}">${t(o.day)} ${o.from}–${o.clipped ? o.scheduledTo : o.to}${o.clipped ? t("clippedNote", o.to) : ""}: ${o.lasts ? t("lastsLeft", o.chargeAtEndPercent) : t("runsOutAt", o.runsOutAt)}</li>`).join("") || `<li>${t("noOutagesAhead")}</li>`;
+    if ($("plan-load")) $("plan-load").textContent = t("loadLine", p.essentialLoadW, p.loadSource === "measured" && this.isExample ? "owner" : p.loadSource);
     {
       const eff = Math.round((s.battery.efficiency ?? 0.9) * 100);
       const L = s.plan.essentialLoadW;

@@ -2,7 +2,7 @@
 // card) how long the Power Corner 1000 runs a router and a fridge, ask RecallDesk (another
 // team's site, after its own consent card) for official CPSC recalls of power stations,
 // then answer.
-import { runDemo as run, SVITLO_PEER, DEMO_NOTE } from "./demo.js?v=3";
+import { runDemo as run, SVITLO_PEER, DEMO_NOTE } from "./demo.js?v=4";
 
 export const QUESTION = "Will the Power Corner 1000 keep a router and a fridge (about 130 W) going through a 4-hour outage?";
 

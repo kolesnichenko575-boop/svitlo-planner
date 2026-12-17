@@ -130,7 +130,7 @@ export function simulate({ battery, devices, outages, nowMin: rawNow, horizonMin
   const timeline = [];
   const results = outages
     .filter((o) => o.endMin > nowMin && o.startMin < end)
-    .map((o) => ({ startMin: Math.max(o.startMin, nowMin), endMin: Math.min(o.endMin, end), socStart: null, socEnd: null, runsOutMin: null }));
+    .map((o) => ({ startMin: Math.max(o.startMin, nowMin), endMin: Math.min(o.endMin, end), fullEndMin: o.endMin, socStart: null, socEnd: null, runsOutMin: null }));
   for (let t = nowMin; t < end; t += STEP_MIN) {
     const h = STEP_MIN / 60;
     const r = results.find((x) => t >= x.startMin && t < x.endMin);
@@ -159,6 +159,9 @@ export function simulate({ battery, devices, outages, nowMin: rawNow, horizonMin
       lasts: r.runsOutMin === null,
       runsOutAt: r.runsOutMin === null ? null : toClock(r.runsOutMin),
       maxSteadyLoadW: maxLoadW,
+      // The 24-hour view can cut the last outage short; say when it really ends.
+      clipped: r.fullEndMin > r.endMin,
+      scheduledTo: toClock(r.fullEndMin),
     };
   });
   // Grid-on windows long enough for heavy appliances.

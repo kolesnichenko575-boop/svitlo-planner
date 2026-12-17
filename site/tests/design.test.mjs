@@ -11,7 +11,7 @@ test("verdict: no outages, a lasting battery, and a short one", () => {
   assert.equal(verdict(battery, { outages: [] }).tone, "idle");
   const good = verdict(battery, { outages: [out(), out({ from: "18:00", to: "20:00", chargeAtEndPercent: 55 })] });
   assert.equal(good.tone, "good");
-  assert.match(good.line, /all 2 outages/);
+  assert.match(good.line, /both outages/);
   assert.match(good.detail, /Lowest charge 40 %/);
   const bad = verdict(battery, { outages: [out(), out({ from: "18:00", to: "22:00", lasts: false, runsOutAt: "20:15" })] });
   assert.equal(bad.tone, "bad");
