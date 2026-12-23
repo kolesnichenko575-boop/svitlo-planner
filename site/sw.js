@@ -1,7 +1,7 @@
 // Svitlo Planner works when the power and the mobile network are down.
 // The page and its planner are cached on the first visit; later visits open from the cache
 // and refresh it in the background. Only this site's own files are cached, never other sites.
-const CACHE = "svitlo-v18";
+const CACHE = "svitlo-v19";
 const SHELL = [
   "./", "./index.html", "./styles.css", "./assistant.css", "./site.js", "./icon.svg", "./manifest.webmanifest",
   "./js/app.js", "./js/i18n.js", "./js/planner-core.js", "./js/schedules.js", "./js/manual-entry.js", "./js/estimate.js", "./js/agent-trail.js",

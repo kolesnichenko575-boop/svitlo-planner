@@ -101,7 +101,7 @@ class SiteActions {
     });
     actions.register({
       name: "use_published_schedule",
-      description: "Odesa only: fill today's and tomorrow's outages from DTEK's published schedule for one group (queue), such as 3.1. website_get_plan shows under publishedSchedule whether a schedule is loaded, its groups and DTEK's update time. Possible outages count as outages unless includeMaybe is false. If it returns ok false (no schedule for today, unknown group), ask the visitor for the times from their power company's post and use website_set_outages.",
+      description: "Odesa only: fill today's and tomorrow's outages from a published schedule file for one group (queue), such as 3.1, when one is loaded. website_get_plan shows under publishedSchedule whether a schedule is loaded, its groups and DTEK's update time. Possible outages count as outages unless includeMaybe is false. If it returns ok false (no schedule for today, unknown group), ask the visitor for the times from their power company's post and use website_set_outages.",
       effect: "write",
       inputSchema: {
         type: "object", additionalProperties: false, required: ["group"],

@@ -2,9 +2,10 @@
 // Pure logic, no DOM and no network: the page, the agent actions, the update script
 // and the tests all use these functions.
 //
-// The site never calls DTEK from the browser (DTEK sends no CORS headers). A scheduled
-// job (scripts/fetch-dtek-odesa.mjs, run by a GitHub Action) reads DTEK's page and
-// writes data/odesa-schedules.json next to the site, so the page reads it same-origin.
+// The site never reads DTEK's pages: DTEK's robots.txt does not allow automated readers
+// (and it sends no CORS headers). The page can read a same-origin data/odesa-schedules.json
+// when one is published; the file in this repository is example data for the tests, so on a
+// real day the visitor pastes the power company's post instead.
 //
 // schedules.json:
 // {
