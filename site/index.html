@@ -15,10 +15,11 @@
 <header>
 <div class="top-row"><h1 data-i18n="title">Svitlo Planner</h1><button type="button" id="lang-toggle" class="lang">Українською</button></div>
 <p data-i18n="tagline">Plan your day around scheduled power outages: how long your battery lasts, and when to run the kettle.</p>
+<p class="agentic"><span data-i18n="agentic">Plain code works out every number. Four AI agents can fill in the page and explain it, and other websites can ask it how long a battery lasts.</span> <a href="#assistant" data-i18n="agenticLink">See the agents work</a></p>
 <p id="now" class="hint"></p>
 <p id="offline-status" class="hint offline" role="status"></p>
 <div class="quick">
-<p id="example-banner" class="example" data-i18n="exampleBanner">You are looking at the author's real home in Odesa: DTEK group 3.2, a 5.12 kWh battery, about 4 hours without power a day. The outage times are an example, not today's schedule.</p>
+<p id="example-banner" class="example" data-i18n="exampleBanner">You are looking at the author's real home in Odesa: a 5.12 kWh battery and about 4 hours without power a day. In Ukraine the power company switches streets off in turn, by group; this home is in group 3.2. The outage times are an example, not today's schedule.</p>
 <button type="button" id="quick-paste" class="primary" data-i18n="quickPaste">Paste today's outage post</button>
 <button type="button" id="quick-example" class="secondary" data-i18n="quickExample" hidden>Show the author's example again</button>
 </div>
@@ -41,6 +42,28 @@
 <p class="hint" data-i18n="calcIntro">Plain code on your device makes every number here. The assistant never does the maths: it only fills in the page and explains.</p>
 <div class="table-wrap"><table id="calc-table"></table></div>
 <p id="calc-note" class="hint"></p></details></section>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading" data-i18n="askHeading">Ask Svitlo Planner</h2>
+  <p data-i18n="askIntro">Tell the assistant your battery, devices and outage times in your own words, in any language. It fills in the page and explains your plan.</p>
+  <p class="assistant-note" data-i18n="askNote">Your messages and this page's data go to the LLM provider you choose in the settings below. Nothing else leaves your browser.</p>
+  <p id="assistant-status" role="status" data-i18n="askStatus">The assistant loads only when you open it, to save mobile data (about 2 MB). The page above works without it.</p>
+  <button type="button" id="assistant-open" data-i18n="askOpen">Open the assistant</button>
+  <button type="button" id="assistant-demo" class="secondary" data-i18n="aDemo">Watch a demo (no AI key needed)</button>
+  <p class="hint" data-i18n="aDemoHint">The demo sends one fixed question with a made-up outage post. The agent hand-offs, the change on the page and every number are real; only the assistant's words are scripted.</p>
+  <div id="agent-trail" hidden>
+    <h3 data-i18n="trailHeading">What the agents did (read live from the runtime)</h3>
+    <ol id="agent-trail-list" aria-live="polite"></ol>
+    <p id="chat-undo-bar" class="undo" hidden><strong id="chat-verdict"></strong> <a class="jump" href="#verdict" data-i18n="showInPlan">Show it in the plan</a> <button type="button" id="chat-undo-btn" class="secondary" data-i18n="undoBtn">Undo</button></p>
+  </div>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
 <section id="outages"><h2 data-i18n="outagesHeading">Outage schedule</h2>
 <p class="hint" data-i18n="outagesHint">Copy the times from your power company's post or picture. Tap a time to change it.</p>
 <ul id="outage-rows" data-i18n-aria="outagesAria" aria-label="Outages for today and tomorrow"></ul>
@@ -50,6 +73,7 @@
 <textarea id="paste-text" rows="3" inputmode="text"></textarea>
 <label><span data-i18n="pasteGroup">Your group</span> <input id="paste-group" type="text" inputmode="decimal" maxlength="4" size="4" value="3.2"></label>
 <label><span data-i18n="pasteFor">For</span> <select id="paste-day"><option value="0" data-i18n="today">today</option><option value="1" data-i18n="tomorrow">tomorrow</option></select></label>
+<button type="button" id="paste-sample" class="secondary" data-i18n="pasteSample">Fill in a sample post</button>
 <button type="button" id="paste-apply" data-i18n="pasteApply">Use these times</button>
 </details>
 <div id="group-picker" hidden>
@@ -93,23 +117,6 @@
 <section id="peers"><h2 data-i18n="peersHeading">Other sites can ask Svitlo Planner</h2>
 <p data-i18n="peersText"></p>
 <p class="hint"><a href="svitlo_planner.network.json">svitlo_planner.network.json</a> · <a href="agent-manifest.json">agent-manifest.json</a> · <a href="https://github.com/kolesnichenko575-boop/svitlo-planner" data-i18n="sourceLink">source code</a></p>
-</section>
-<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-  <h2 id="assistant-heading" data-i18n="askHeading">Ask Svitlo Planner</h2>
-  <p data-i18n="askIntro">Tell the assistant your battery, devices and outage times in your own words, in any language. It fills in the page and explains your plan.</p>
-  <p class="assistant-note" data-i18n="askNote">Your messages and this page's data go to the LLM provider you choose in the settings below. Nothing else leaves your browser.</p>
-  <p id="assistant-status" role="status" data-i18n="askStatus">The assistant loads only when you open it, to save mobile data (about 2 MB). The page above works without it.</p>
-  <button type="button" id="assistant-open" data-i18n="askOpen">Open the assistant</button>
-  <button type="button" id="assistant-demo" class="secondary" data-i18n="aDemo">Watch a demo (no AI key needed)</button>
-  <p class="hint" data-i18n="aDemoHint">The demo asks one fixed question. The agent hand-off, the change on the page and every number are real; only the assistant's words are scripted.</p>
-  <div id="agent-app">
-    <div data-ns-slot="header"></div>
-    <div class="assistant-panels">
-      <div data-ns-slot="chat"></div>
-      <div data-ns-slot="agents"></div>
-    </div>
-    <div data-ns-slot="settings"></div>
-  </div>
 </section>
 </main>
 <footer class="hint"><span data-i18n="madeIn">Made in Odesa</span> · <a href="https://github.com/kolesnichenko575-boop/svitlo-planner">GitHub</a> · MIT</footer>

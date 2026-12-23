@@ -31,7 +31,7 @@ button:disabled{opacity:.6;cursor:wait}
 .key{display:inline-block;width:.8rem;height:.8rem;border-radius:2px;vertical-align:-1px;margin-left:.3rem}.key.on{background:var(--sun)}.key.off{background:var(--brand)}
 #plan-summary,#plan-advice{padding-left:1.2rem}#plan-summary li,#plan-advice li{margin:.3rem 0}
 .ok{color:var(--good)}.warn{color:var(--bad);font-weight:600}
-#battery-error,#outage-error{color:var(--bad)}#battery-error{margin-left:.5rem}#outage-error{min-height:1.2em}
+#battery-error,#outage-error{color:var(--bad)}#outage-error.done{color:var(--good)}#battery-error{margin-left:.5rem}#outage-error{min-height:1.2em}
 /* Outage editor */
 #outage-rows{list-style:none;padding:0;margin:.5rem 0}
 .outage-row{display:flex;align-items:center;gap:.5rem;margin:.5rem 0;flex-wrap:wrap}

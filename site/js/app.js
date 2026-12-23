@@ -1,6 +1,6 @@
 // Page object for Svitlo Planner. The page's own forms and the agent's site actions
 // both call these methods, so they share one set of rules and one state.
-import { validateBattery, validateDevice, validateOutages, simulate, calibrate, toMinutes, toClock } from "./planner-core.js";
+import { validateBattery, validateDevice, validateOutages, simulate, calibrate, toMinutes, toClock, shiftWindows, daysBetween } from "./planner-core.js";
 import { t, initLang, setLang, lang, applyStatic, deviceName, trReason } from "./i18n.js";
 import { SCHEDULE_URL, validateSchedules, groupsIn, windowsForGroup } from "./schedules.js";
 import { parseWindowsForGroup, rowsToWindows, pickerTime } from "./manual-entry.js";
@@ -19,7 +19,10 @@ function kyivNow(date = new Date()) {
 export class App {
   static page = null;
 
-  constructor({ storage = null } = {}) {
+  constructor({ storage = null, today = () => kyivNow().isoDate } = {}) {
+    this.today = today;
+    this.windowsDate = today(); // the Kyiv date that "today" in this.windows means
+    this.staleDate = ""; // set when every saved outage is in the past
     this.version = 0;
     this.storage = storage;
     // Defaults: the author's own home in Odesa (Felicity Solar 5.12 kWh LiFePO4, 6 kW hybrid inverter, DTEK group 3.2).
@@ -40,7 +43,7 @@ export class App {
     ];
     this.windows = [{ day: 0, start: "18:00", end: "22:00" }, { day: 1, start: "08:00", end: "12:00" }];
     this.group = "3.2";
-    this.outageSource = "manual"; // "manual" or "published"
+    this.outageSource = "example"; // "example" until the visitor or the assistant sets the times
     this.schedules = null;
     this.published = { status: "not_loaded", reason: "" };
     this.editorVersion = -1;
@@ -61,15 +64,37 @@ export class App {
       if (Array.isArray(d.windows) && validateOutages(d.windows).ok) this.windows = d.windows;
       if (typeof d.group === "string") this.group = d.group.slice(0, 10);
       if (d.lastCalibration) this.lastCalibration = d.lastCalibration;
-      if (["manual", "published", "post", "assistant"].includes(d.outageSource)) this.outageSource = d.outageSource;
+      if (["example", "manual", "published", "post", "assistant"].includes(d.outageSource)) this.outageSource = d.outageSource;
+      // Older saves have no windowsDate; the time of the save is the best guess.
+      const savedOn = typeof d.windowsDate === "string" ? d.windowsDate : (d.savedAt ? kyivNow(new Date(d.savedAt)).isoDate : "");
+      if (/^\d{4}-\d{2}-\d{2}$/.test(savedOn)) this.windowsDate = savedOn;
+      if (typeof d.staleDate === "string" && !this.windows.length) this.staleDate = d.staleDate.slice(0, 10);
+      this.rollDay();
       if (typeof d.outageSetAt === "string") this.outageSetAt = d.outageSetAt.slice(0, 20);
     } catch { /* keep defaults */ }
+  }
+
+  /**
+   * Midnight passed since the times were set: yesterday's "tomorrow" becomes today.
+   * The example has no real date, so it stays as it is.
+   */
+  rollDay() {
+    const now = this.today(), passed = daysBetween(this.windowsDate, now);
+    if (passed <= 0) return false;
+    if (this.outageSource !== "example" && this.windows.length) {
+      const old = this.windowsDate;
+      this.windows = shiftWindows(this.windows, passed);
+      if (!this.windows.length) this.staleDate = old;
+      this.version++;
+    }
+    this.windowsDate = now;
+    return true;
   }
 
   /** Save on this device, so the plan opens with no internet. Nothing leaves the browser. */
   persist() {
     try {
-      this.storage?.setItem(STORE, JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, outageSource: this.outageSource, outageSetAt: this.outageSetAt, lastCalibration: this.lastCalibration, savedAt: new Date().toISOString() }));
+      this.storage?.setItem(STORE, JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, outageSource: this.outageSource, outageSetAt: this.outageSetAt, windowsDate: this.windowsDate, staleDate: this.staleDate, lastCalibration: this.lastCalibration, savedAt: new Date().toISOString() }));
     } catch { /* storage full or off */ }
   }
 
@@ -77,13 +102,21 @@ export class App {
 
   /** A copy of everything an agent action can change. */
   snapshot() {
-    return JSON.parse(JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, outageSource: this.outageSource, outageSetAt: this.outageSetAt, lastCalibration: this.lastCalibration }));
+    return JSON.parse(JSON.stringify({ battery: this.battery, devices: this.devices, windows: this.windows, group: this.group, outageSource: this.outageSource, outageSetAt: this.outageSetAt, windowsDate: this.windowsDate, staleDate: this.staleDate, lastCalibration: this.lastCalibration }));
   }
 
-  /** Called by page code after an assistant change: keep the copy and show the Undo button. */
+  /** A new question to the assistant: its changes get an Undo of their own. */
+  newTurn() { this.turn = (this.turn ?? 0) + 1; }
+
+  /**
+   * Called by page code after an assistant change: keep the copy and show the Undo button.
+   * One answer can change several things. Undo takes back all of them, unless the visitor
+   * changed something by hand in between.
+   */
   offerUndo(before, actionName = "") {
-    this.undo = { before, actionName };
-    if (typeof document !== "undefined") { const u = document.getElementById("undo-bar"); if (u) u.hidden = false; }
+    const same = this.undo && this.undo.turn === this.turn && this.version === this.undo.after + 1;
+    this.undo = { before: same ? this.undo.before : before, actionName, turn: this.turn, after: this.version };
+    this.showUndo(true);
   }
 
   /** Put back the planner as it was before the assistant's last change. */
@@ -91,16 +124,22 @@ export class App {
     if (!this.undo) return false;
     Object.assign(this, this.undo.before);
     this.undo = null;
-    if (typeof document !== "undefined") { const u = document.getElementById("undo-bar"); if (u) u.hidden = true; }
+    this.showUndo(false);
     this.editorVersion = -1; this.deviceVersion = -1; this.changed();
     return true;
+  }
+
+  /** Two Undo bars: one by the verdict, one by the chat, so it is always in view. */
+  showUndo(on) {
+    if (typeof document === "undefined") return;
+    for (const id of ["undo-bar", "chat-undo-bar"]) { const u = document.getElementById(id); if (u) u.hidden = !on; }
   }
 
   /** Forget what this visitor saved and show the author's example again. */
   resetToExample() {
     try { this.storage?.removeItem(STORE); } catch { /* ignore */ }
     const fresh = new App({ storage: null });
-    for (const k of ["battery", "lastCalibration", "devices", "windows", "group", "outageSource", "outageSetAt"]) this[k] = fresh[k];
+    for (const k of ["battery", "lastCalibration", "devices", "windows", "group", "outageSource", "outageSetAt", "windowsDate", "staleDate"]) this[k] = fresh[k];
     this.isExample = true; this.version++; this.render();
   }
 
@@ -146,6 +185,7 @@ export class App {
 
   /** Plain JSON copy of everything the page shows, with today's date and time. */
   getState() {
+    this.rollDay();
     const now = kyivNow();
     return {
       version: this.version,
@@ -174,8 +214,13 @@ export class App {
     if (!Array.isArray(list) || list.length > 30) return { ok: false, field: "devices", reason: "Give a list of at most 30 devices." };
     const out = [];
     for (const d of list) { const r = validateDevice(d); if (!r.ok) return r; out.push(r.device); }
-    this.devices = out; this.changed();
-    return { ok: true, devices: out, version: this.version };
+    this.devices = out;
+    // The example plans with the author's measured load, which no device list can change.
+    // Once the visitor saves their own devices, the plan must follow them. A load the
+    // visitor measured at home stays: it already includes every device.
+    if (this.battery.useMeasured && this.lastCalibration?.source === "owner") this.battery = { ...this.battery, useMeasured: false };
+    this.changed();
+    return { ok: true, devices: out, version: this.version, planUses: this.battery.useMeasured ? "measured load (devices do not change it)" : "device list" };
   }
 
   /** Replace the outage schedule for today (day 0) and tomorrow (day 1). */
@@ -186,6 +231,7 @@ export class App {
     this.group = String(group ?? "").slice(0, 10);
     this.outageSource = ["published", "post", "assistant"].includes(source) ? source : "manual";
     this.outageSetAt = kyivNow().clock + " " + kyivNow().isoDate;
+    this.windowsDate = this.today(); this.staleDate = "";
     this.changed();
     return { ok: true, outageWindows: this.windows, version: this.version };
   }
@@ -235,8 +281,8 @@ export class App {
     this.renderDevices(s);
     const p = s.plan;
     const dw = (o) => ({ ...o, dayWord: t(o.day) });
-    $("plan-summary").innerHTML = p.outages.map((o) => `<li class="${o.lasts ? "ok" : "warn"}">${t(o.day)} ${o.from}–${o.clipped ? o.scheduledTo : o.to}${o.clipped ? t("clippedNote", o.to) : ""}: ${o.lasts ? t("lastsLeft", o.chargeAtEndPercent) : t("runsOutAt", o.runsOutAt)}</li>`).join("") || `<li>${t("noOutagesAhead")}</li>`;
-    if ($("plan-load")) $("plan-load").textContent = t("loadLine", p.essentialLoadW, p.loadSource === "measured" && this.isExample ? "owner" : p.loadSource);
+    $("plan-summary").innerHTML = p.outages.map((o) => `<li class="${o.lasts ? "ok" : "warn"}">${o.ongoing ? t("offNow") : `${t(o.day)} ${o.from}`}–${o.clipped ? o.scheduledTo : o.to}${o.clipped ? t("clippedNote", o.to) : ""}: ${o.lasts ? t("lastsLeft", o.chargeAtEndPercent) : t("runsOutAt", o.runsOutAt)}</li>`).join("") || `<li>${t("noOutagesAhead")}</li>`;
+    if ($("plan-load")) $("plan-load").textContent = t("loadLine", p.essentialLoadW, p.loadSource === "measured" && s.lastCalibration?.source === "owner" ? "owner" : p.loadSource);
     {
       const eff = Math.round((s.battery.efficiency ?? 0.9) * 100);
       const L = s.plan.essentialLoadW;
@@ -263,10 +309,11 @@ export class App {
       $("axis-end").textContent = `${tl[tl.length - 1].t} ${t("tomorrowWord")}`;
     }
     if ($("verdict-line")) {
-      const v = verdict(s.battery, p);
+      const v = this.staleDate && !s.outageWindows.length ? { tone: "idle", line: t("vStale"), detail: t("vStaleDetail", this.staleDate) } : verdict(s.battery, p);
       $("verdict").className = `verdict ${v.tone}`;
       $("verdict-line").textContent = v.line;
       $("verdict-detail").textContent = v.detail;
+      if ($("chat-verdict")) $("chat-verdict").textContent = v.line;
     }
     if ($("cal-result")) {
       const c = s.lastCalibration;
@@ -300,15 +347,16 @@ App.prototype.renderOutages = function renderOutages(s) {
   const pub = s.publishedSchedule;
   const pick = $("group-picker");
   if (pick) {
-    pick.hidden = !pub.available;
-    if (pub.available) {
+    // A file with no schedule for today cannot help today, so do not offer a button that only fails.
+    pick.hidden = !(pub.available && pub.dates.includes(s.today.date));
+    if (!pick.hidden) {
       const sel = $("group-select");
       const want = s.outageGroup || sel.value;
       sel.innerHTML = `<option value="">${t("chooseGroup")}</option>` + pub.groups.map((g) => `<option${g === want ? " selected" : ""}>${g}</option>`).join("");
       $("published-note").textContent = pub.sample ? t("sampleNote").trim() : t("dtekUpdate", pub.updatedByProvider);
     }
   }
-  const src = this.isExample ? t("srcExample")
+  const src = this.isExample || s.outageSource === "example" ? t("srcExample")
     : s.outageSource === "published" ? t("fromPublished", s.outageGroup)
     : s.outageSource === "post" ? t("srcPost", s.outageGroup, this.outageSetAt)
     : s.outageSource === "assistant" ? t("srcAssistant", this.outageSetAt)
@@ -329,7 +377,7 @@ export function verdict(battery, plan) {
   const outs = plan.outages.map((o) => ({ ...o, dayWord: t(o.day) }));
   const charge = t("vCharge", battery.socPercent);
   if (!outs.length) return { tone: "idle", line: t("vNone"), detail: t("vNoneDetail", charge) };
-  const next = t("vNext", outs[0]);
+  const next = t(outs[0].ongoing ? "vNow" : "vNext", outs[0]);
   const short = outs.find((o) => !o.lasts);
   if (short) return { tone: "bad", line: t("vBad", short), detail: t("vBadDetail", next, short) };
   const low = Math.min(...outs.map((o) => o.chargeAtEndPercent ?? 100));
@@ -383,11 +431,12 @@ if (typeof document !== "undefined") {
   });
   const rows = document.getElementById("outage-rows");
   const err = document.getElementById("outage-error");
+  const say = (text, ok) => { err.textContent = text; err.classList.toggle("done", ok); };
   const saveRows = () => {
     const r = rowsToWindows(readRows());
-    if (!r.ok) { err.textContent = trReason(r.reason); return; }
+    if (!r.ok) { say(trReason(r.reason), false); return; }
     const set = App.page.setOutages(r.windows, App.page.group);
-    err.textContent = set.ok ? "" : trReason(set.reason);
+    say(set.ok ? "" : trReason(set.reason), set.ok);
     if (set.ok) App.page.editorVersion = App.page.version;
   };
   rows?.addEventListener("change", saveRows);
@@ -405,16 +454,19 @@ if (typeof document !== "undefined") {
     const day = Number(document.getElementById("paste-day").value);
     const groupBox = document.getElementById("paste-group");
     const r = parseWindowsForGroup(text, groupBox?.value || App.page.group);
-    if (!r.ok) { err.textContent = r.field === "text" ? t("pasteNone") : trReason(r.reason); return; }
+    if (!r.ok) { say(r.field === "text" ? t("pasteNone") : trReason(r.reason), false); return; }
     const found = r.windows;
-    const keep = App.page.windows.filter((w) => w.day !== day);
+    // A pasted post replaces the author's example completely: the example's other day is not
+    // the visitor's, and the line under the chart would wrongly say it came from the post.
+    const fromExample = App.page.isExample || App.page.outageSource === "example";
+    const keep = fromExample ? [] : App.page.windows.filter((w) => w.day !== day);
     const set = App.page.setOutages([...keep, ...found.map((w) => ({ ...w, day }))], r.group || App.page.group, "post");
-    err.textContent = set.ok ? t("pasteSet", found.length, day) + (r.groups.length > 1 ? t("pasteGroups", r.groups) : "") : trReason(set.reason);
+    say(set.ok ? t("pasteSet", found.length, day) + (r.groups.length > 1 ? t("pasteGroups", r.groups) : "") : trReason(set.reason), set.ok);
   });
   document.getElementById("group-use")?.addEventListener("click", () => {
     const group = document.getElementById("group-select").value;
     const r = App.page.usePublishedSchedule(group);
-    err.textContent = r.ok ? "" : trReason(r.reason);
+    say(r.ok ? "" : trReason(r.reason), r.ok);
   });
   const cal = document.getElementById("cal-form");
   cal?.addEventListener("submit", (e) => {
@@ -434,15 +486,26 @@ if (typeof document !== "undefined") {
     const list = [...devRows.querySelectorAll(".device-row")].map((li) => Object.fromEntries([...li.querySelectorAll("[data-f]")].map((el) => [el.dataset.f, el.value])))
       .filter((d) => d.name.trim() || d.watts);
     const r = App.page.setDevices(list);
-    devErr.textContent = r.ok ? t("devicesSaved") : trReason(r.reason);
+    devErr.textContent = r.ok ? t(App.page.battery.useMeasured ? "devicesSavedMeasured" : "devicesSaved", App.page.battery.measuredLoadW) : trReason(r.reason);
+  });
+  document.getElementById("paste-sample")?.addEventListener("click", () => {
+    document.getElementById("paste-text").value = t("samplePost");
+    document.getElementById("paste-group").value = "3.2";
+    document.getElementById("paste-apply").focus();
   });
   document.getElementById("quick-paste")?.addEventListener("click", () => {
     const box = document.getElementById("paste-box"); if (box) box.open = true;
     document.getElementById("outages")?.scrollIntoView({ behavior: "smooth", block: "start" });
     setTimeout(() => document.getElementById("paste-text")?.focus(), 300);
   });
-  document.getElementById("undo-btn")?.addEventListener("click", () => App.page.undoLast());
+  for (const id of ["undo-btn", "chat-undo-btn"]) document.getElementById(id)?.addEventListener("click", () => App.page.undoLast());
   document.getElementById("quick-example")?.addEventListener("click", () => App.page.resetToExample());
   App.page.render();
   App.page.loadSchedules();
+  // A page left open keeps up with the clock: a new quarter hour, or a new day.
+  let quarter = Math.floor(kyivNow().nowMin / 15);
+  setInterval(() => {
+    const q = Math.floor(kyivNow().nowMin / 15);
+    if (q !== quarter) { quarter = q; App.page.render(); }
+  }, 30000);
 }

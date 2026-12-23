@@ -1,5 +1,5 @@
 /* Assistant layout. Append to the site's stylesheet and set the colors to the site's palette. */
-.assistant { margin-top: 48px; }
+.assistant { margin-top: 1rem; }
 
 /* The runtime reads these variables for its chat, settings and agent panels.
    The chat background below also uses --ns-bg. White text sits on --ns-primary (the
@@ -109,3 +109,12 @@ body > dialog button { margin-right: 8px; }
 /* The runtime's agent cards, consent cards and agent details have light backgrounds of
    their own. On a dark page they would inherit its light text, so give them dark text. */
 #agent-app .ns-anode, #agent-app .ns-consent, #agent-app .ns-modal-card { color: #1f2328; }
+/* The agents' trail: what ran, in order, from the runtime's trace. */
+#agent-trail { margin: .8rem 0; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--idlebg); }
+#agent-trail h3 { font-size: 1rem; margin: 0 0 .4rem; }
+#agent-trail-list { margin: 0; padding-left: 1.4rem; }
+#agent-trail-list li { margin: .2rem 0; }
+#agent-trail-list .write { font-weight: 600; }
+#agent-trail-list .failed { color: var(--bad); }
+#chat-undo-bar a { min-height: 0; line-height: inherit; }
+.agentic { max-width: 46rem; }

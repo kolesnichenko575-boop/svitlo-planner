@@ -71,6 +71,8 @@ export class AssistantMount {
         AssistantMount.greet();
       }
       AssistantMount.watchForModelErrors();
+      booted.engine.trace.addEventListener("event", (e) => { if (e.detail.phase === "start" && e.detail.kind === "run") App.page.newTurn(); });
+      import("./js/agent-trail.js?v=1").then((m) => m.watchTrail(booted.engine)).catch(() => {});
       if (needsKey && !AssistantMount.demoStarting) {
         document.querySelector("#ns-msgs")?.append(AssistantMount.noAiAnswer("noAiKeyTitle"));
       }
@@ -371,7 +373,9 @@ if (typeof window !== "undefined") {
     const engine = AssistantMount.engine || await AssistantMount.start();
     if (open && engine) open.hidden = true;
     if (engine) {
-      const { runDemo } = await import("./js/demo-script.js?v=5");
+      const { runDemo } = await import("./js/demo-script.js?v=6");
+      document.querySelector("#assistant-status").textContent = t("aDemoStatus");
+      AssistantMount.greet();
       runDemo(engine);
       demo.hidden = true;
     }

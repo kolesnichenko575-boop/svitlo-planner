@@ -19,6 +19,29 @@ export function toClock(minutes) {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
+/**
+ * Saved outage windows say "today" (day 0) and "tomorrow" (day 1). When days have passed
+ * since they were saved, move them: yesterday's "tomorrow" is today, and a window that
+ * ran past midnight leaves its morning part. Older windows are dropped.
+ */
+export function shiftWindows(windows, daysPassed) {
+  let list = windows;
+  for (let i = 0; i < Math.min(daysPassed, 2); i++) {
+    list = list.flatMap((w) => {
+      if (Number(w.day) === 1) return [{ ...w, day: 0 }];
+      const s = toMinutes(w.start), e = toMinutes(w.end);
+      return s !== null && e !== null && e < s && e > 0 ? [{ day: 0, start: "00:00", end: w.end }] : [];
+    });
+  }
+  return list;
+}
+
+/** Whole days from one ISO date to another. */
+export function daysBetween(fromIso, toIso) {
+  const a = Date.parse(`${fromIso}T12:00:00Z`), b = Date.parse(`${toIso}T12:00:00Z`);
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.round((b - a) / 86400000) : 0;
+}
+
 /** Check a battery setup. Returns {ok, reason, field} or {ok: true, battery}. */
 export function validateBattery(b) {
   const battery = {
@@ -130,7 +153,7 @@ export function simulate({ battery, devices, outages, nowMin: rawNow, horizonMin
   const timeline = [];
   const results = outages
     .filter((o) => o.endMin > nowMin && o.startMin < end)
-    .map((o) => ({ startMin: Math.max(o.startMin, nowMin), endMin: Math.min(o.endMin, end), fullEndMin: o.endMin, socStart: null, socEnd: null, runsOutMin: null }));
+    .map((o) => ({ startMin: Math.max(o.startMin, nowMin), endMin: Math.min(o.endMin, end), fullStartMin: o.startMin, fullEndMin: o.endMin, socStart: null, socEnd: null, runsOutMin: null }));
   for (let t = nowMin; t < end; t += STEP_MIN) {
     const h = STEP_MIN / 60;
     const r = results.find((x) => t >= x.startMin && t < x.endMin);
@@ -162,6 +185,8 @@ export function simulate({ battery, devices, outages, nowMin: rawNow, horizonMin
       // The 24-hour view can cut the last outage short; say when it really ends.
       clipped: r.fullEndMin > r.endMin,
       scheduledTo: toClock(r.fullEndMin),
+      // The power is already off: this outage began before now.
+      ongoing: r.fullStartMin <= rawNow && rawNow < r.fullEndMin,
     };
   });
   // Grid-on windows long enough for heavy appliances.
