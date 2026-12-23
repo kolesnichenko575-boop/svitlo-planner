@@ -10,6 +10,14 @@ Built in Odesa, where the author lives with these outages.
 
 https://kolesnichenko575-boop.github.io/svitlo-planner/
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Power Corner asks Svitlo Planner, checked by code](docs/screenshots/1-power-corner-checked-by-code.jpg) | ![Red verdict: runs out at 23:00, keep under 526 W](docs/screenshots/2-svitlo-red-verdict-526W.jpg) |
+| ![How this is calculated](docs/screenshots/3-svitlo-how-calculated.jpg) | ![Assistant in Ukrainian](docs/screenshots/4-svitlo-assistant-ukrainian.jpg) |
+| ![Off-Grid Planner asks Svitlo Planner](docs/screenshots/5-offgrid-asks-svitlo.jpg) | ![On a phone with no internet](docs/screenshots/6-svitlo-phone-offline.jpg) |
+
 ## What is in this repository
 
 | Folder | What it is |
