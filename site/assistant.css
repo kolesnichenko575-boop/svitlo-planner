@@ -105,3 +105,7 @@ body > dialog button { margin-right: 8px; }
 #agent-app .ns-widget { background: var(--card, #1a2029); color: inherit; }
 #agent-app .ns-widget th, #agent-app .ns-widget td { color: inherit; border-color: var(--line, #3a4452); }
 .ns-llmbadge.demo{background:#e8f3ee;color:#1f5f4a;border:1px solid #b9d8c9}
+
+/* The runtime's agent cards, consent cards and agent details have light backgrounds of
+   their own. On a dark page they would inherit its light text, so give them dark text. */
+#agent-app .ns-anode, #agent-app .ns-consent, #agent-app .ns-modal-card { color: #1f2328; }
