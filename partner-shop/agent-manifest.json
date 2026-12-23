@@ -5,7 +5,7 @@
       "name": "power_corner",
       "front_man": "power_corner_assistant",
       "hocon": "./power_corner.network.json",
-      "description": "Demo shop assistant: choose a power station; it asks Svitlo Planner how long one lasts and RecallDesk (another team) for official CPSC recalls.",
+      "description": "Demo shop assistant: choose a power station; it asks Svitlo Planner how long one lasts; code checks every answer before you rely on it.",
       "tags": [
         "agentified-website",
         "energy",
@@ -25,8 +25,7 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://kolesnichenko575-boop.github.io",
-    "https://webinstudio-plugins.github.io"
+    "https://kolesnichenko575-boop.github.io"
   ],
   "peer_policy": {
     "mode": "closed",

@@ -60,9 +60,3 @@ test("watts are not confused with watt-hours, and kW is read", () => {
   assert.equal(checkAnswer("It gives up to 1.8 kW from 1024 Wh.", [cat]).status, "checked");
 });
 
-test("RecallDesk's demo part turns the real CPSC lookup into one line", async () => {
-  const { RECALL_PEER } = await import("../js/demo-script.js").catch(() => ({}));
-  if (!RECALL_PEER) return; // demo-script imports browser-only modules
-  const out = RECALL_PEER.steps[1]({ results: [{ ok: true, records: [{ title: "X Power Station Recalled", recallDate: "2026-05-01" }] }] });
-  assert.match(out.text, /X Power Station Recalled \(2026-05-01\)/);
-});
